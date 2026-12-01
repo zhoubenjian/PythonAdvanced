@@ -1,5 +1,6 @@
 import numpy as np
 
+
 # 标签（真实值）
 labels = np.array([1, 0, 1, 0, 1, 0])
 # 预测概率
@@ -9,6 +10,7 @@ thresholds = [0.3, 0.5, 0.7]
 
 
 def threshold_experiment():
+    # BCE 基于真实标签和固定概率，分类阈值只影响预测类别。
     eps = 1e-15
     probs_clipped = np.clip(probs, eps, 1-eps)
     bce = -np.mean(labels * np.log(probs_clipped) + (1- labels) * np.log(1 - probs_clipped))
@@ -16,6 +18,7 @@ def threshold_experiment():
     print('=' * 66)
 
     for threshold in thresholds:
+        # 达到阈值即判为正类。FN 是漏报，FP 是误报。
         tp, fp, fn, tn = 0, 0, 0, 0
         for label, prob in zip(labels, probs):
             if label == 1 and (prob >= threshold).astype(int) == 1:

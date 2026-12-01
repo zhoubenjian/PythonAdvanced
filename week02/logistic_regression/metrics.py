@@ -12,6 +12,7 @@ def manual_confusion_matrix(
     y_pred: NDArray[int],
 ) -> None:
     """测试混淆矩阵函数。"""
+    # T/F 看预测是否正确，P/N 看预测为正类（1）还是负类（0）。
     tp, fp, fn, tn = 0, 0, 0, 0
     for t, p in zip(y_true, y_pred):
         if t == 1 and p == 1:
@@ -30,10 +31,12 @@ def manual_confusion_matrix(
     print(f'accuracy(准确率)：{accuracy:.4f}')
 
     # 精确率（Precision）：模型预测为正类的样本中，实际为正类的比例（强调减少误报 FP）
+    # 没有预测正类时 Precision 未定义，本练习约定为 0.0。
     precision = 0.0 if (tp + fp) == 0 else tp / (tp + fp)
     print(f'precision(精确率)：{precision:.4f}')
 
     # 召回率（Recall）：实际为正类的样本中，被模型正确预测出来的比例（强调减少漏报 FN）
+    # 没有真实正类时 Recall 未定义，本练习约定为 0.0。
     recall = 0.0 if (tp + fn) == 0 else tp / (tp + fn)
     print(f'recall(召回率)：{recall:.4f}')
 
