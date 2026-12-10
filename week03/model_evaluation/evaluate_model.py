@@ -9,7 +9,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, recall_score, precision_score, f1_score
 
-from week02.logistic_regression.from_scratch import fit, predict
+from week02.logistic_regression.from_scratch import fit, predict, predict_proba
 from week02.logistic_regression.metrics import manual_confusion_matrix
 
 
@@ -88,7 +88,7 @@ def main() -> None:
     print(f"标准化后训练集前 3 列的标准差: {X_train_scaled[:, :3].std(axis=0)}")
 
 
-    print("=" * 88)
+    print("\n" + "=" * 88 + "\n")
 
 
     # 5-1. 两个模型使用相同的标准化训练集和验证集，便于比较指标。
@@ -109,6 +109,54 @@ def main() -> None:
     print(f"precision(精确率): {precision_score(y_val, y_pred):.4f}")
     print(f"recall(召回率): {recall_score(y_val, y_pred):.4f}")
     print(f"f1_score：(调和平均值): {f1_score(y_val, y_pred):.4f}")
+
+
+    print("\n" + "=" * 88 + "\n")
+
+
+    # 6-0. 不同阈值对比
+    thresholds = [0.2, 0.3, 0.4, 0.5]
+
+    # 每档阈值复用同一组验证集概率，便于单独观察阈值对漏报和误报的影响。
+    rows = []
+    y_prob = predict_proba(X_val_scaled, weights, intercept)
+
+    for threshold in thresholds:
+        y_pred = (y_prob >= threshold).astype(int)
+        (_, fp, fn, _), (_, _, recall, f1) = manual_confusion_matrix(
+            y_val, y_pred, verbose=False
+        )
+        rows.append({
+            "阈值": threshold,
+            "漏报（FN）": fn,
+            "误报（FP）": fp,
+            "召回率（Recall）": recall,
+            "F1 分数": f1,
+        })
+
+    summary = pd.DataFrame(rows)
+    # 终端使用 ASCII 表头，避开中文字体回退造成的列宽差异。
+    console_summary = summary.rename(
+        columns={
+            "阈值": "Threshold",
+            "漏报（FN）": "FN",
+            "误报（FP）": "FP",
+            "召回率（Recall）": "Recall",
+            "F1 分数": "F1",
+        }
+    )
+    # 小数位只在打印时格式化，表中的指标仍可按数值比较。
+    print(
+        console_summary.to_string(
+            index=False,
+            justify="right",
+            formatters={
+                "Threshold": "{:.2f}".format,
+                "Recall": "{:.4f}".format,
+                "F1": "{:.4f}".format,
+            },
+        )
+    )
 
 
 if __name__ == "__main__":
