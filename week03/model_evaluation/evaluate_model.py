@@ -7,7 +7,7 @@ from sklearn.datasets import load_breast_cancer
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, recall_score, precision_score, f1_score
+from sklearn.metrics import accuracy_score, recall_score, precision_score, f1_score, confusion_matrix
 
 from week02.logistic_regression.from_scratch import fit, predict, predict_proba
 from week02.logistic_regression.metrics import manual_confusion_matrix
@@ -31,7 +31,6 @@ def main() -> None:
     X = bc_data.data
     y = bc_data.target
 
-
     # 2-1. 固定随机种子，按标签分层拆出约 60% 训练集和 40% 临时集。
     X_train, X_temp, y_train, y_temp = train_test_split(
         X,
@@ -50,7 +49,6 @@ def main() -> None:
         random_state=42,
     )
 
-
     # 3-1. 仅用训练集估计各列的均值和标准差，防止预处理泄漏验证集和测试集的信息。
     scaler = StandardScaler()
     scaler.fit(X_train)
@@ -59,7 +57,6 @@ def main() -> None:
     X_train_scaled = scaler.transform(X_train)
     X_val_scaled = scaler.transform(X_val)
     X_test_scaled = scaler.transform(X_test)
-
 
     # 4-1. 打印各集合的样本数和类别计数
     def count_positive_negative(y):
@@ -117,37 +114,37 @@ def main() -> None:
     # 6-0. 不同阈值对比
     thresholds = [0.2, 0.3, 0.4, 0.5]
 
-    # 每档阈值复用同一组验证集概率，便于单独观察阈值对漏报和误报的影响。
-    rows = []
+    # 6-1. 自定义模型 每档阈值复用同一组验证集概率，便于单独观察阈值对漏报和误报的影响。
+    rows1 = []
     y_prob = predict_proba(X_val_scaled, weights, intercept)
 
     for threshold in thresholds:
         y_pred = (y_prob >= threshold).astype(int)
         (_, fp, fn, _), (_, _, recall, f1) = manual_confusion_matrix(
-            y_val, y_pred, verbose=False
+            y_val,
+            y_pred,
+            verbose=False
         )
-        rows.append({
-            "阈值": threshold,
-            "漏报（FN）": fn,
-            "误报（FP）": fp,
-            "召回率（Recall）": recall,
-            "F1 分数": f1,
+        rows1.append({
+            "Threshold": threshold,
+            "FN": fn,
+            "FP": fp,
+            "Recall": recall,
+            "F1": f1,
         })
 
-    summary = pd.DataFrame(rows)
-    # 终端使用 ASCII 表头，避开中文字体回退造成的列宽差异。
-    console_summary = summary.rename(
-        columns={
-            "阈值": "Threshold",
-            "漏报（FN）": "FN",
-            "误报（FP）": "FP",
-            "召回率（Recall）": "Recall",
-            "F1 分数": "F1",
-        }
-    )
-    # 小数位只在打印时格式化，表中的指标仍可按数值比较。
-    print(
-        console_summary.to_string(
+    print("自定义模型 最佳阈值:")
+    summary = pd.DataFrame(rows1)
+    # 先在验证集上保留最多漏报 2 个的候选。
+    eligible = summary[summary["FN"] <= 2]
+    if eligible.empty:
+        manual_best_threshold = None
+        print("自定义模型 没有符合要求的阈值")
+    else:
+        # 优先减少误报（FP），误报相同时再选漏报（FN）更少的一档。
+        selected = eligible.sort_values(by=["FP", "FN"]).head(1)
+        # 小数位只在打印时格式化，表中的指标仍可按数值比较。
+        print(selected.to_string(
             index=False,
             justify="right",
             formatters={
@@ -155,8 +152,76 @@ def main() -> None:
                 "Recall": "{:.4f}".format,
                 "F1": "{:.4f}".format,
             },
+        ))
+
+        # 保存自定义模型最佳阈值
+        manual_best_threshold = selected.iloc[0]["Threshold"]
+
+    print("-" * 66)
+
+    # 6-2. sklearn 模型 每档阈值复用同一组验证集概率，便于单独观察阈值对漏报和误报的影响。
+    rows2 = []
+    y_prob = lr.predict_proba(X_val_scaled)[:, 1]
+    for threshold in thresholds:
+        y_pred = (y_prob >= threshold).astype(int)
+        (_, fp, fn, _), (_, _, recall, f1) = manual_confusion_matrix(
+            y_val,
+            y_pred,
+            verbose=False
         )
-    )
+        rows2.append({
+            "Threshold": threshold,
+            "FN": fn,
+            "FP": fp,
+            "Recall": recall,
+            "F1": f1,
+        })
+
+    print("sklearn模型 最佳阈值:")
+    summary = pd.DataFrame(rows2)
+    # 沿用手写模型的约束和排序规则，两套模型各自选出阈值。
+    eligible = summary[summary["FN"] <= 2]
+    if eligible.empty:
+        sklearn_best_threshold = None
+        print("sklearn模型 没有符合要求的阈值")
+    else:
+        selected = eligible.sort_values(by=["FP", "FN"]).head(1)
+        # 小数位只在打印时格式化，表中的指标仍可按数值比较。
+        print(selected.to_string(
+            index=False,
+            justify="right",
+            formatters={
+                "Threshold": "{:.2f}".format,
+                "Recall": "{:.4f}".format,
+                "F1": "{:.4f}".format,
+            },
+        ))
+
+        # 保存sklearn模型最佳阈值
+        sklearn_best_threshold = selected.iloc[0]["Threshold"]
+
+
+    print("\n" + "=" * 88 + "\n")
+
+
+    # 7-1. 测试集只用于最终评估，使用验证集上已经锁定的阈值。
+    # None 表示没有合格阈值，只跳过当前模型的测试评估。
+    if manual_best_threshold is None:
+        print("自定义模型 没有符合要求的阈值")
+    else:
+        print(f"自定义模型 最佳阈值: {manual_best_threshold:.2f}")
+        y_test_pred = predict(X_test_scaled, weights, intercept, manual_best_threshold)
+        manual_confusion_matrix(y_test, y_test_pred, True)
+
+    print("-" * 66)
+
+    # 7-2. sklearn 使用自己在验证集上选定的阈值，独立判断是否评估。
+    if sklearn_best_threshold is None:
+        print("sklearn模型 没有符合要求的阈值")
+    else:
+        print(f"sklearn模型 最佳阈值: {sklearn_best_threshold:.2f}")
+        y_test_pred = (lr.predict_proba(X_test_scaled)[:, 1] >= sklearn_best_threshold).astype(int)
+        manual_confusion_matrix(y_test, y_test_pred, True)
 
 
 if __name__ == "__main__":
