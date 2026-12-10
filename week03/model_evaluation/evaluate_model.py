@@ -1,9 +1,16 @@
 """Week 03 真实数据模型评估练习。"""
+import numpy as np
 import pandas as pd
 
+from numpy.typing import NDArray
 from sklearn.datasets import load_breast_cancer
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, recall_score, precision_score, f1_score
+
+from week02.logistic_regression.from_scratch import fit, predict
+from week02.logistic_regression.metrics import manual_confusion_matrix
 
 
 def main() -> None:
@@ -79,6 +86,29 @@ def main() -> None:
     # 4-2. 打印标准化后训练集前 3 列的均值和标准差
     print(f"标准化后训练集前 3 列的均值: {X_train_scaled[:, :3].mean(axis=0)}")
     print(f"标准化后训练集前 3 列的标准差: {X_train_scaled[:, :3].std(axis=0)}")
+
+
+    print("=" * 88)
+
+
+    # 5-1. 两个模型使用相同的标准化训练集和验证集，便于比较指标。
+    # 手写 predict 默认将恶性概率 >= 0.5 的样本判为正类。
+    weights, intercept, losses = fit(X_train_scaled, y_train)
+    y_pred = predict(X_val_scaled, weights, intercept)
+    manual_confusion_matrix(y_val, y_pred)
+
+    print("-" * 66)
+
+    # 5-2. sklearn 默认使用 L2 正则化，手写模型未添加正则项。
+    lr = LogisticRegression()
+    lr.fit(X_train_scaled, y_train)
+    # 概率列按 classes_ 排列，此处第二列对应恶性标签 1。
+    # 两个模型统一使用 >= 0.5，确保概率恰好等于阈值时判定一致。
+    y_pred = (lr.predict_proba(X_val_scaled)[:, 1] >= 0.5).astype(int)
+    print(f"accuracy(准确率): {accuracy_score(y_val, y_pred):.4f}")
+    print(f"precision(精确率): {precision_score(y_val, y_pred):.4f}")
+    print(f"recall(召回率): {recall_score(y_val, y_pred):.4f}")
+    print(f"f1_score：(调和平均值): {f1_score(y_val, y_pred):.4f}")
 
 
 if __name__ == "__main__":

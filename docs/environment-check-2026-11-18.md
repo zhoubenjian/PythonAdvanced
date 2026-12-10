@@ -19,11 +19,14 @@
 
 ## GPU
 
-当前命令行找不到 `nvidia-smi`，因此暂时按 CPU 学习和开发规划。经典机器学习、NumPy、scikit-learn、FastAPI 和小型 PyTorch 实验都可以在 CPU 上完成；进入深度学习阶段再确认是否需要 CUDA 或云 GPU。
+当前命令行找不到 `nvidia-smi`，因此暂时按 CPU 学习和开发规划。经典机器学习、NumPy、
+scikit-learn、FastAPI 和小型 PyTorch 实验都可以在 CPU 上完成；
+进入深度学习阶段再确认是否需要 CUDA 或云 GPU。
 
 ## 结论
 
-当前环境足以立即开始第 1-2 阶段，不需要重装 Python，也不需要一次性安装全部 AI 依赖。建议只补充：
+当前环境足以立即开始第 1-2 阶段，不需要重装 Python，也不需要一次性安装全部 AI 依赖。
+建议只补充：
 
 ```powershell
 python -m pip install matplotlib seaborn ruff
