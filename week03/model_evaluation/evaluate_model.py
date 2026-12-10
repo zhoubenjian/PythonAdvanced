@@ -91,8 +91,8 @@ def main() -> None:
     # 5-1. 两个模型使用相同的标准化训练集和验证集，便于比较指标。
     # 手写 predict 默认将恶性概率 >= 0.5 的样本判为正类。
     weights, intercept, losses = fit(X_train_scaled, y_train)
-    y_pred = predict(X_val_scaled, weights, intercept)
-    manual_confusion_matrix(y_val, y_pred)
+    y_val_pred = predict(X_val_scaled, weights, intercept)
+    manual_confusion_matrix(y_val, y_val_pred)
 
     print("-" * 66)
 
@@ -101,11 +101,11 @@ def main() -> None:
     lr.fit(X_train_scaled, y_train)
     # 概率列按 classes_ 排列，此处第二列对应恶性标签 1。
     # 两个模型统一使用 >= 0.5，确保概率恰好等于阈值时判定一致。
-    y_pred = (lr.predict_proba(X_val_scaled)[:, 1] >= 0.5).astype(int)
-    print(f"accuracy(准确率): {accuracy_score(y_val, y_pred):.4f}")
-    print(f"precision(精确率): {precision_score(y_val, y_pred):.4f}")
-    print(f"recall(召回率): {recall_score(y_val, y_pred):.4f}")
-    print(f"f1_score：(调和平均值): {f1_score(y_val, y_pred):.4f}")
+    y_val_pred = (lr.predict_proba(X_val_scaled)[:, 1] >= 0.5).astype(int)
+    print(f"accuracy(准确率): {accuracy_score(y_val, y_val_pred):.4f}")
+    print(f"precision(精确率): {precision_score(y_val, y_val_pred):.4f}")
+    print(f"recall(召回率): {recall_score(y_val, y_val_pred):.4f}")
+    print(f"f1_score：(调和平均值): {f1_score(y_val, y_val_pred):.4f}")
 
 
     print("\n" + "=" * 88 + "\n")
@@ -114,15 +114,16 @@ def main() -> None:
     # 6-0. 不同阈值对比
     thresholds = [0.2, 0.3, 0.4, 0.5]
 
-    # 6-1. 自定义模型 每档阈值复用同一组验证集概率，便于单独观察阈值对漏报和误报的影响。
+    # 6-1. 手写模型只计算一次验证集概率 y_val_prob。
+    # 每档阈值都从这组概率生成 y_val_pred，便于比较误报和漏报。
     rows1 = []
-    y_prob = predict_proba(X_val_scaled, weights, intercept)
+    y_val_prob = predict_proba(X_val_scaled, weights, intercept)
 
     for threshold in thresholds:
-        y_pred = (y_prob >= threshold).astype(int)
+        y_val_pred = (y_val_prob >= threshold).astype(int)
         (_, fp, fn, _), (_, _, recall, f1) = manual_confusion_matrix(
             y_val,
-            y_pred,
+            y_val_pred,
             verbose=False
         )
         rows1.append({
@@ -135,13 +136,12 @@ def main() -> None:
 
     print("自定义模型 最佳阈值:")
     summary = pd.DataFrame(rows1)
-    # 先在验证集上保留最多漏报 2 个的候选。
+    # 在验证集筛出 FN <= 2 的候选，再按 FP、FN 的顺序优先取较小值。
     eligible = summary[summary["FN"] <= 2]
     if eligible.empty:
         manual_best_threshold = None
         print("自定义模型 没有符合要求的阈值")
     else:
-        # 优先减少误报（FP），误报相同时再选漏报（FN）更少的一档。
         selected = eligible.sort_values(by=["FP", "FN"]).head(1)
         # 小数位只在打印时格式化，表中的指标仍可按数值比较。
         print(selected.to_string(
@@ -159,14 +159,14 @@ def main() -> None:
 
     print("-" * 66)
 
-    # 6-2. sklearn 模型 每档阈值复用同一组验证集概率，便于单独观察阈值对漏报和误报的影响。
+    # 6-2. sklearn 用自己的验证集概率，按相同规则独立选择阈值。
     rows2 = []
-    y_prob = lr.predict_proba(X_val_scaled)[:, 1]
+    y_val_prob = lr.predict_proba(X_val_scaled)[:, 1]
     for threshold in thresholds:
-        y_pred = (y_prob >= threshold).astype(int)
+        y_val_pred = (y_val_prob >= threshold).astype(int)
         (_, fp, fn, _), (_, _, recall, f1) = manual_confusion_matrix(
             y_val,
-            y_pred,
+            y_val_pred,
             verbose=False
         )
         rows2.append({
@@ -179,7 +179,6 @@ def main() -> None:
 
     print("sklearn模型 最佳阈值:")
     summary = pd.DataFrame(rows2)
-    # 沿用手写模型的约束和排序规则，两套模型各自选出阈值。
     eligible = summary[summary["FN"] <= 2]
     if eligible.empty:
         sklearn_best_threshold = None
@@ -204,8 +203,8 @@ def main() -> None:
     print("\n" + "=" * 88 + "\n")
 
 
-    # 7-1. 测试集只用于最终评估，使用验证集上已经锁定的阈值。
-    # None 表示没有合格阈值，只跳过当前模型的测试评估。
+    # 7-1. 阈值在验证集选定后锁定，y_test_pred 只用于最终评估。
+    # 找不到合格阈值时，仅跳过当前模型的测试评估。
     if manual_best_threshold is None:
         print("自定义模型 没有符合要求的阈值")
     else:
@@ -215,7 +214,7 @@ def main() -> None:
 
     print("-" * 66)
 
-    # 7-2. sklearn 使用自己在验证集上选定的阈值，独立判断是否评估。
+    # 7-2. sklearn 使用自己锁定的阈值，独立判断是否评估。
     if sklearn_best_threshold is None:
         print("sklearn模型 没有符合要求的阈值")
     else:
