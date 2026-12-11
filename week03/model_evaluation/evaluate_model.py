@@ -203,24 +203,58 @@ def main() -> None:
     print("\n" + "=" * 88 + "\n")
 
 
-    # 7-1. 阈值在验证集选定后锁定，y_test_pred 只用于最终评估。
+    # 7-1. 使用验证集锁定的阈值生成手写模型的测试集预测。
     # 找不到合格阈值时，仅跳过当前模型的测试评估。
     if manual_best_threshold is None:
+        manual_test_pred = None
         print("自定义模型 没有符合要求的阈值")
     else:
         print(f"自定义模型 最佳阈值: {manual_best_threshold:.2f}")
-        y_test_pred = predict(X_test_scaled, weights, intercept, manual_best_threshold)
-        manual_confusion_matrix(y_test, y_test_pred, True)
+        manual_test_pred = predict(X_test_scaled, weights, intercept, manual_best_threshold)
+        manual_confusion_matrix(y_test, manual_test_pred, True)
 
     print("-" * 66)
 
     # 7-2. sklearn 使用自己锁定的阈值，独立判断是否评估。
     if sklearn_best_threshold is None:
+        sklearn_test_pred = None
         print("sklearn模型 没有符合要求的阈值")
     else:
         print(f"sklearn模型 最佳阈值: {sklearn_best_threshold:.2f}")
-        y_test_pred = (lr.predict_proba(X_test_scaled)[:, 1] >= sklearn_best_threshold).astype(int)
-        manual_confusion_matrix(y_test, y_test_pred, True)
+        sklearn_test_pred = (lr.predict_proba(X_test_scaled)[:, 1] >= sklearn_best_threshold).astype(int)
+        manual_confusion_matrix(y_test, sklearn_test_pred, True)
+
+    print("-" * 66)
+
+    # 7-3. 只有两组预测都存在时，才能按测试集行号逐样本比较。
+    if manual_test_pred is not None and sklearn_test_pred is not None:
+        # 手写模型返回形状为 (n_samples,) 的正类概率，这里正类 1 表示恶性。
+        manual_test_prob = predict_proba(X_test_scaled, weights, intercept)
+        # sklearn 返回 (n_samples, 2)，列顺序由 classes_ 决定。
+        # 本例 classes_ 为 [0, 1]，[:, 1] 取所有样本的恶性概率。
+        sklearn_test_prob = lr.predict_proba(X_test_scaled)[:, 1]
+
+        # 分歧索引同时用于读取真实标签、预测类别和该样本的概率。
+        # 预测为 1 的样本数除以总数，得到的是整批预测的正类比例。
+        mismatches = np.flatnonzero(manual_test_pred != sklearn_test_pred)
+        print(f"两个模型在 {len(mismatches)} 个样本上预测结果不一致")
+        for idx in mismatches:
+            print(f"样本：{idx}: 真实标签：{y_test[idx]}；"
+                  f"自定义模型预测：{manual_test_pred[idx]}（恶性概率：{manual_test_prob[idx] * 100:.2f}%）；"
+                  f"sklearn模型预测：{sklearn_test_pred[idx]}（恶性概率：{sklearn_test_prob[idx] * 100:.2f}%）")
+
+        print("*" * 55)
+
+        # 共同漏报表示真实为恶性，两个模型都判为良性。
+        # 用 & 逐元素取三个布尔掩码的交集。
+        fnmatches = np.flatnonzero(
+            (y_test == 1) & (manual_test_pred == 0) & (sklearn_test_pred == 0)
+        )
+        print(f"两个模型在 {len(fnmatches)} 个样本上预测漏报")
+        for idx in fnmatches:
+            print(f"样本：{idx}: 真实标签：{y_test[idx]}；"
+                  f"自定义模型预测：{manual_test_pred[idx]}（恶性概率：{manual_test_prob[idx] * 100:.2f}%）；"
+                  f"sklearn模型预测：{sklearn_test_pred[idx]}（恶性概率：{sklearn_test_prob[idx] * 100:.2f}%）")
 
 
 if __name__ == "__main__":
