@@ -4,7 +4,11 @@ from numpy.typing import NDArray
 
 from sklearn.datasets import load_breast_cancer
 from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import StratifiedKFold
+from sklearn.metrics import recall_score, f1_score
 
 
 def load_breast_cancer_data(
@@ -50,9 +54,6 @@ def load_breast_cancer_data(
     return X_train, X_val, X_test, y_train, y_val, y_test
 
 
-skskf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-
-
 if __name__ == "__main__":
     X_train, X_val, X_test, y_train, y_val, y_test = load_breast_cancer_data()
     print(f"X_train.shape: {X_train.shape}, "
@@ -61,3 +62,23 @@ if __name__ == "__main__":
           f"y_train.shape: {y_train.shape}, "
           f"y_val.shape: {y_val.shape}, "
           f"y_test.shape: {y_test.shape}")
+
+    skskf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    X_dev = np.concatenate((X_train, X_val), axis=0)
+    y_dev = np.concatenate((y_train, y_val), axis=0)
+
+    recalls, f1_scores = [], []
+    for fold, (train_idx, val_idx) in enumerate(skskf.split(X_dev, y_dev), start=1):
+        model = make_pipeline(StandardScaler(), LogisticRegression())
+        # 标准化器在当折训练样本上拟合，避免使用当折验证数据的统计量
+        model.fit(X_dev[train_idx], y_dev[train_idx])
+
+        val_prob = model.predict_proba(X_dev[val_idx])[:, 1]
+        val_pred = (val_prob >= 0.50).astype(int)
+
+        # 用本折的真实标签和预测标签计算指标。
+        recalls.append(recall_score(y_dev[val_idx], val_pred))
+        f1_scores.append(f1_score(y_dev[val_idx], val_pred))
+        print(f"第 {fold} 折 Recall={recalls[-1]:.4f}，F1={f1_scores[-1]:.4f}")
+    print(f"Recall = {np.mean(recalls):.4f} ± {np.std(recalls):.4f}")
+    print(f"F1     = {np.mean(f1_scores):.4f} ± {np.std(f1_scores):.4f}")
