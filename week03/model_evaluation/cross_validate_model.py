@@ -17,9 +17,9 @@ def load_breast_cancer_data(
         random_state: int = 42,
 ) -> (tuple[NDArray[float], NDArray[float], NDArray[float], NDArray[int], NDArray[int], NDArray[int]]):
     '''
-    加载乳腺癌数据集，返回训练集、验证集、测试集、训练标签、验证标签、测试标签。
-    :param train_size: 训练集占比，默认 0.6。
-    :param test_size: 测试集占比，默认 0.5。
+    将乳腺癌数据集按类别比例分成训练集、验证集和测试集。
+    :param train_size: 训练集占原始数据集的比例，默认 0.6。
+    :param test_size: 测试集占划出训练集后剩余数据的比例，默认 0.5（约占原始数据的 20%）。
     :param random_state: 随机种子，默认 42。
     :return: 训练集、验证集、测试集、训练标签、验证标签、测试标签。
     '''
@@ -63,22 +63,29 @@ if __name__ == "__main__":
           f"y_val.shape: {y_val.shape}, "
           f"y_test.shape: {y_test.shape}")
 
+    # 每折的训练集和验证集都尽量保持开发集中的良恶性样本比例。
     skskf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    # 合并原训练集和验证集作为开发集，交叉验证仅在开发集内进行。
+    # 测试集单独保留，供最终评估使用。
     X_dev = np.concatenate((X_train, X_val), axis=0)
     y_dev = np.concatenate((y_train, y_val), axis=0)
 
     recalls, f1_scores = [], []
     for fold, (train_idx, val_idx) in enumerate(skskf.split(X_dev, y_dev), start=1):
+        # 每折新建模型。Pipeline 仅从当折训练样本估计均值和标准差，
+        # 并用这组统计量转换当折验证样本，避免数据泄漏。
         model = make_pipeline(StandardScaler(), LogisticRegression())
-        # 标准化器在当折训练样本上拟合，避免使用当折验证数据的统计量
         model.fit(X_dev[train_idx], y_dev[train_idx])
 
+        # 取标签 1（恶性）的预测概率，达到 0.50 就判为恶性。
         val_prob = model.predict_proba(X_dev[val_idx])[:, 1]
         val_pred = (val_prob >= 0.50).astype(int)
 
-        # 用本折的真实标签和预测标签计算指标。
+        # Recall 衡量恶性样本的检出率，F1 综合恶性类别的精确率和召回率。
         recalls.append(recall_score(y_dev[val_idx], val_pred))
         f1_scores.append(f1_score(y_dev[val_idx], val_pred))
         print(f"第 {fold} 折 Recall={recalls[-1]:.4f}，F1={f1_scores[-1]:.4f}")
+
+    # 用五折均值汇总模型表现，用标准差描述各折之间的波动。
     print(f"Recall = {np.mean(recalls):.4f} ± {np.std(recalls):.4f}")
     print(f"F1     = {np.mean(f1_scores):.4f} ± {np.std(f1_scores):.4f}")
