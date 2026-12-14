@@ -66,7 +66,7 @@ if __name__ == "__main__":
     # 每折的训练集和验证集都尽量保持开发集中的良恶性样本比例。
     skskf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
     # 合并原训练集和验证集作为开发集，交叉验证仅在开发集内进行。
-    # 测试集单独保留，供最终评估使用。
+    # 训练集，验证集合并成开发集，测试集单独保留，供最终评估使用。
     X_dev = np.concatenate((X_train, X_val), axis=0)
     y_dev = np.concatenate((y_train, y_val), axis=0)
 
