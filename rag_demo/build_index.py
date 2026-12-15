@@ -111,3 +111,7 @@ if __name__ == "__main__":
 
     print(f'索引矩阵：{index_matrix.shape}')
     print(f'查询向量：{query_vector.shape}')
+
+    assert index_matrix.shape[0] == len(pdf_chunks) == 3448
+    assert query_vector.shape == (1, index_matrix.shape[1])
+    assert query_vector.nnz > 0
