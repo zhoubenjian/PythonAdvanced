@@ -1,6 +1,7 @@
-from pathlib import Path
-
 import pymupdf
+
+from pathlib import Path
+from sklearn.feature_extraction.text import TfidfVectorizer
 
 
 def load_pdf_pages(pdf_path: Path) -> list[tuple[int, str]]:
@@ -15,7 +16,55 @@ def load_pdf_pages(pdf_path: Path) -> list[tuple[int, str]]:
     return pages
 
 
+def clean(text: str) -> str:
+    """移除文本中的空行和换行符。"""
+    #  Windows 风格的换行符 \r\n（回车+换行）替换为 \n（换行）
+    #  老式 Mac OS（Mac OS 9 及更早版本）的换行风格\r，替换为 \n（换行）
+    text = text.replace('\r\n', '\n').replace('\r', '\n')
+
+    # 只删除已经确认的固定提示语，按整行匹配
+    noise_line = {"告知我们有关下载 PDF 体验的信息。"}
+
+    kept_lines = []
+    for line in text.split('\n'):
+        if line.strip() in noise_line:
+            continue
+        kept_lines.append(line)
+    return '\n'.join(kept_lines)
+
+
+def split_text(text: str) -> list[str]:
+    """将文本按段落切块。"""
+    chunks_list = []
+    if not text.strip():
+        return chunks_list
+
+    start = 0
+    while start < len(text):
+        end = start + 500
+        chunks_list.append(text[start:end])
+
+        if end >= len(text):
+            break
+        start += 500 - 80
+    return chunks_list
+
+
+def build_chunks(pages: list[tuple[int, str]]) -> list[dict[str, int | str]]:
+    """将 PDF 页面按段落切块。"""
+    chunks = []
+    for page_number, raw_text in pages:
+        for chunk_number, chunk_text in enumerate(split_text(clean(raw_text)), start=1):
+            chunks.append({
+                'chunk_id': f'p{page_number:04d}_{chunk_number:02d}',
+                'page': page_number,
+                'chunk': chunk_text,
+            })
+    return chunks
+
+
 if __name__ == "__main__":
+
     # 以脚本目录定位 PDF，避免依赖运行命令时的工作目录。
     pdf_path = Path(__file__).resolve().parent / "pdf" / "dotnet-csharp.pdf"
     pages = load_pdf_pages(pdf_path)
@@ -25,3 +74,40 @@ if __name__ == "__main__":
         print(f"第 {page_number} 页：{text[:80]!r}")
     # 第 1101 页没有提取到文本，用前后两页验证原始页码没有偏移。
     print([number for number, _ in pages if 1100 <= number <= 1102])
+
+
+    raw = '告知我们有关下载 PDF 体验的信息。\r\nC# 文档\r\n    int count = 1;'
+    assert clean(raw) == 'C# 文档\n    int count = 1;'
+
+
+    text = "A" * 420 + "B" * 80
+    assert split_text(text) == [text]
+
+    chunks = split_text(text + "C")
+    assert [len(chunk) for chunk in chunks] == [500, 81]
+    assert chunks[0][-80:] == chunks[1][:80] == "B" * 80
+
+
+    pdf_chunks = build_chunks(pages)
+
+    page_4_ids = [chunk["chunk_id"] for chunk in pdf_chunks if chunk["page"] == 4]
+    page_5_ids = [chunk["chunk_id"] for chunk in pdf_chunks if chunk["page"] == 5]
+
+    print(f"第 4 页：{page_4_ids}")
+    print(f"第 5 页首块：{page_5_ids[:1]}")
+
+    assert page_4_ids == ['p0004_01', 'p0004_02']
+    assert page_5_ids[:1] == ['p0005_01']
+
+
+    # 按原顺序取出正文，保证矩阵第 i 行对应 pdf_chunks[i]
+    texts = [chunk["chunk"] for chunk in pdf_chunks]
+
+    vectorizer = TfidfVectorizer(analyzer='char', ngram_range=(2, 4))
+    index_matrix = vectorizer.fit_transform(texts)
+
+    # 查询沿用建索引的词表与IDF权重
+    query_vector = vectorizer.transform(['C# 中 async 和 await 如何使用？'])
+
+    print(f'索引矩阵：{index_matrix.shape}')
+    print(f'查询向量：{query_vector.shape}')
