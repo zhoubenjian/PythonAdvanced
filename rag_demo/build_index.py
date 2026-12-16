@@ -1,4 +1,7 @@
 import pymupdf
+import pickle
+import platform
+from importlib.metadata import version
 
 from pathlib import Path
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -63,6 +66,31 @@ def build_chunks(pages: list[tuple[int, str]]) -> list[dict[str, int | str]]:
     return chunks
 
 
+def save_index(
+        index_path: Path,
+        vectorizer: TfidfVectorizer,
+        index_matrix: list[list[float]],
+        chunks: list[dict],
+) -> None:
+    """同一次构建保存到文件。"""
+    data = {
+        "vectorizer": vectorizer,
+        "index_matrix": index_matrix,   # 文档 × 词项的 TF-IDF 矩阵
+        "chunks": chunks,               # 文本切块及元数据（chunk_id、页码、文本内容）
+        "build_info": {                 # 构建环境元信息（便于版本追溯）
+            "os": platform.system(),
+            "python": platform.python_version(),
+            "pynupdf": version("pymupdf"),
+            "sklearn": version("scikit-learn"),
+        },
+    }
+
+    # w =>  write，文件不存在则创建，存在则覆盖
+    # b =>  binary，二进制模式，因为 pickle 序列化的结果是二进制数据
+    with index_path.open("wb") as file:
+        pickle.dump(data, file)
+
+
 if __name__ == "__main__":
 
     # 以脚本目录定位 PDF，避免依赖运行命令时的工作目录。
@@ -115,3 +143,9 @@ if __name__ == "__main__":
     assert index_matrix.shape[0] == len(pdf_chunks) == 3448
     assert query_vector.shape == (1, index_matrix.shape[1])
     assert query_vector.nnz > 0
+
+
+    index_path = Path(__file__).resolve().parent / "data" / "index.pkl"
+    index_path.parent.mkdir(parents=True, exist_ok=True)
+    save_index(index_path, vectorizer, index_matrix, pdf_chunks)
+    print(f"索引已保存：{index_path}")
