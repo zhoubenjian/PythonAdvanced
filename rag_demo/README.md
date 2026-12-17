@@ -6,15 +6,15 @@
 
 ## 从哪里开始
 
-当前 `rag_demo/build_index.py` 已能解析 PDF、保留原始页码、清洗、重叠切块，
-并在进程内完成 TF-IDF 向量化。运行脚本会把索引写入 `rag_demo/data/index.pkl`。
-下一步在独立进程加载并检索。
+当前已完成 PDF 解析、清洗、重叠切块和 TF-IDF 索引落盘。
+`rag_demo/retrieval.py` 可以在独立进程加载 `rag_demo/data/index.pkl`，
+按命令行传入的问题返回块 ID、页码、相似度和正文预览。
 现有正文键为 `chunk`，块 ID 形如 `p0004_01`。
 此前同一份 PDF 的本机基准为 1346 个有文本的页面和 3448 个块。
 更换依赖版本后如有差异，记录原因并重新核对页码和块长度。
 
-**从 [专题 01](step01/README.md) 的索引加载任务开始。**
-在两个独立进程里分别构建、加载索引，再用预先核对过页码的问题跑一次 Top-K。
+专题 01 已跑通，复现命令和实测结果见 [TF-IDF 检索](step01/README.md)。
+下一步实现关键词通道，并对照两路排名，再做 RRF 融合。[专题 02](step02/README.md)
 
 - [当前 RAG 开发指南](development-guide.md)
 - [Week 03 实验复盘](../week03/README.md)

@@ -74,7 +74,7 @@ def save_index(
 ) -> None:
     """同一次构建保存到文件。"""
     data = {
-        "vectorizer": vectorizer,
+        "vectorizer": vectorizer,       # 文本向量化器，用于将文本转换为 TF-IDF 矩阵
         "index_matrix": index_matrix,   # 文档 × 词项的 TF-IDF 矩阵
         "chunks": chunks,               # 文本切块及元数据（chunk_id、页码、文本内容）
         "build_info": {                 # 构建环境元信息（便于版本追溯）
