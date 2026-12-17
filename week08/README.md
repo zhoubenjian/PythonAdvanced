@@ -1,40 +1,58 @@
-# Week 08 Spring Boot 接入 Python 问答
+# Week 08 · PyTorch 训练循环与手写数字识别
 
-[总路线](../docs/java-ai-weekly-roadmap.md) · [知识点](knowledge-notes.md) · [面试题与参考答案](interview-questions.md)
+[总路线](../docs/java-ai-weekly-roadmap.md) · [知识点](knowledge-notes.md)
+· [面试问答](interview-questions.md)
 
-## 本周目标
+## 本周交付
 
-做出 Java + AI 的第一个完整链路，沿用 Java 熟悉的接口和配置方式。
+从 Week 02 的梯度下降过渡到自动求导，独立实现十分类训练和验证。
+建议在 `week08/train_digits.py` 实现，实验记录写到本周的 `review.md`。
 
-## 交付物
+## 实现顺序
 
-新增练习工程 `java_ai_gateway/`，实现 `/api/knowledge/ask`，调用 Python `/ask`。
+1. 用 `load_digits(return_X_y=True)` 获取 8×8 灰度图。
+   按下面代码拆分行号，保存给 Week 09 复用。像素转 float32 后除以固定上限 16，
+   标签转 long。
+2. 先用逻辑回归跑验证基线。再写 `Linear(64,32) → ReLU → Linear(32,10)`，
+   最后一层输出 logits。固定随机种子，批量 64，先用 Adam 和 0.001 学习率。
+3. 单批次依次做梯度清零、前向、交叉熵、反向和更新。
+   先试着让模型记住 32 张图，再跑全量训练，逐轮记录训练损失与验证 macro-F1。
+4. 将验证集最佳权重立即写入文件或深拷贝。记录网络定义、缩放规则、种子和类别顺序。
+   测试集留给下周最终评估。
 
-## 开发任务
+## 固定拆分，便于跨周对照
 
-1. 用熟悉的 Spring Boot 版本建立 Controller、Service 和 HTTP Client 层，用 DTO 映射
-   `question`、`status`、`answer`、`citations` 和 `request_id`。
-2. Java 网关接收客户端请求，做输入校验，通过配置读取 Python 基础地址，例如
-   `http://127.0.0.1:8000`。连接超时与请求超时分别设置，先记录默认值。
-3. 将 Python 拒答原样映射成业务状态。用本地替身或固定响应测试正常、拒答、下游不可达。
-   Java 对客户端给出清晰错误码，内部调用细节保留在日志。
-4. 联调 Java 和 Python 两个进程。分别直接调用 Python 和经过 Java 调用一次，核对答案和
-   引用页码。
+```python
+import numpy as np
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
 
-## 验收清单
+X, y = load_digits(return_X_y=True)
+train, rest = train_test_split(
+    np.arange(len(y)), test_size=0.4, stratify=y, random_state=42
+)
+val, test = train_test_split(
+    rest, test_size=0.5, stratify=y[rest], random_state=42
+)
+```
 
-- [ ] 用 `mvn -o test` 跑已有依赖下的 Java 测试。先启动 Python、再启动 Java，以 HTTP
-  请求拿到相同的引用页码。
-- [ ] 把 Python 停掉，再请求 Java，得到可识别的下游不可用结果。
-  重启后正常请求可恢复。
-- [ ] 替身返回不合法 JSON 时走下游协议错误路径，验证客户端收到稳定的错误结构。
+`load_digits` 随 scikit-learn 安装。直接保存三个索引数组即可复用原始像素。
 
-## 内网练习
+## 自测清单
 
-缺 Spring Boot 时，先用 JDK 17 的 `java.net.http.HttpClient` 和固定 JSON 做最小调用。
-补齐依赖后把配置、DTO 和错误映射接到应用里。
+- [ ] 共 1797 张图，训练、验证和测试分别是 1078、359、360。
+  三组行号互斥且覆盖全部样本。
+- [ ] 一批 B 张图的 logits 形状为 `(B,10)`，标签为 `(B,)`。
+  十类全零 logits 的单样本损失约为 2.3026。
+- [ ] 验证和加载权重后使用相同模式，对固定样本预测一致。
+  模型表现用验证基线对照。
 
-## 复盘记录
+## 离线练习与排错
 
-用 [周复盘模板](../docs/weekly-review-template.md) 记录命令、实际结果和一个失败用例。
-提交前确认文档中的完成状态和自己跑出的结果一致。
+缺 PyTorch 时先用 sklearn 逻辑回归建立十分类基线，
+用 NumPy 实现稳定 softmax 和单批交叉熵。记录尚待验证的反向传播和权重恢复。
+
+复盘时写下输入、实际输出和一个需要解释的差异。
+
+[复盘模板](../docs/weekly-review-template.md)
+[上一周](../week07/README.md) · [下一周](../week09/README.md)

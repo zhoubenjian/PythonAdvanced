@@ -1,17 +1,18 @@
-# Week 08 Spring Boot 接入 Python 问答知识点
+# Week 08 · PyTorch 训练循环与手写数字识别 · 知识点总结
 
-[返回任务](README.md)
+[本周任务](README.md) · [面试问答](interview-questions.md)
 
-## Java 和 Python 的职责
+## 从二分类到多分类
 
-Java 复用鉴权、业务 API、限流和可观测能力。Python 调用检索和模型生态。
-两端约定协议，便于独立测试和替换实现。
+每张图有十个原始分数。交叉熵对真实类取负对数概率，
+PyTorch 的 `CrossEntropyLoss` 可直接接收 logits 与整数类别标签。
 
-## HTTP Client 与 DTO
+## 梯度与参数
 
-复用 HTTP Client 连接管理。用 DTO 约束响应类型，并验证关键字段存在。
-记录下游异常原因时避免在对外响应回显堆栈。
+`backward()` 把梯度累计到参数的 grad 中，优化器的 `step()` 才更新权重。
+若需要独立批更新，每批先清空上轮梯度。
 
-## 端到端调用标识
+## 最佳模型
 
-Java 生成或规范化请求 ID，再传给 Python。两端日志可按同一个 ID 拼接出一条调用链。
+验证阶段切换 `eval()` 并关闭梯度记录。保存最佳权重时留意张量引用，
+继续训练后内存中的旧字典可能随参数一起变化。

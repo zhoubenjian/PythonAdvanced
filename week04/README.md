@@ -1,48 +1,72 @@
-# Week 04 索引持久化与 TF-IDF 检索
+# Week 04 · 特征工程与接口超时预测
 
-[总路线](../docs/java-ai-weekly-roadmap.md) · [知识点](knowledge-notes.md) · [面试题与参考答案](interview-questions.md)
+[总路线](../docs/java-ai-weekly-roadmap.md) · [知识点](knowledge-notes.md)
+· [面试问答](interview-questions.md)
 
-## 本周目标
+## 本周交付
 
-复用现有 PDF 处理和向量化代码，先落盘索引，再用一个独立的命令行进程查询。
+用请求到达时可见的信息，预测最终耗时是否超过 280 毫秒。
+建议在 `week04/baseline.py` 实现，实验记录写到本周的 `review.md`。
 
-## 交付物
+## 实现顺序
 
-`rag_demo/build_index.py` 负责构建，`rag_demo/retrieval.py` 负责加载和查询。
+1. 把下列生成器写进本周脚本，打印字段范围和正例比例。
+   行号模拟到达顺序。每一行代表一次请求，数据仅用于练习。
+2. 按原顺序取前 1800 条训练、中间 600 条验证、最后 600 条测试。
+   保留三段行号，后两周复用这次切分。
+3. 先做永远预测正常的基线，
+   再用 `StandardScaler` 与 `LogisticRegression` 组成 Pipeline。
+   只对训练段调用 `fit`，在验证段以 0.50 判类。
+4. 挑一个漏报，写出请求到达时能读取的字段。试着解释为什么响应码、
+   耗时与请求结束时间会让离线分数虚高。
 
-## 开发任务
+## 可直接复现的数据生成器
 
-1. 在建索引脚本将 `vectorizer`、`index_matrix` 和 `chunks` 写到 `rag_demo/index.pkl`。
-   使用 `with path.open("wb")`。只读取自己构建的产物，并记录构建环境版本。
-2. 在 `retrieval.py` 增加加载入口。用保存的向量化器对 `[query]` 调用 `transform()`。
-   空白问题或零向量返回空列表。
-3. 导入 `sklearn.metrics.pairwise.cosine_similarity`，传入查询向量和索引矩阵，
-   得到形状为 `(1, 块数)` 的分数。取第一行，过滤分数为零的块，
-   按分数降序、行号升序取 Top-K，返回 `chunk_id`、`page`、正文和分数。
-4. 实现 CLI 查询入口。打印页码、得分和正文预览，再打开 PDF 核对一条 `async` 或 `LINQ`
-   查询。
+同一个种子配合同一调用顺序才能复现样本。把生成逻辑封装成函数，
+供 Week 05、06 导入。将 `latency` 留作核对，特征矩阵只放前三列。
 
-## 验收清单
+```python
+import numpy as np
 
-- [ ] 两个进程分别执行建索引和检索。第二个进程应从磁盘加载索引。
-  矩阵行数和块数相等，查询向量列数一致。
-- [ ] 用 `async await` 和 `LINQ 查询` 做两块合成语料，查询 `async`，第一名为前一块。
-  再用数字或符号构造没有词表命中的查询，确认返回空列表。
-- [ ] 核对第 4 页块仍是 `p0004_01` 和 `p0004_02`。真实查询至少保留一条可回到原页的记录。
-
-实现 CLI 后，从仓库根目录尝试用以下命令验收。
-
-```bash
-python -m rag_demo.build_index
-python -m rag_demo.retrieval "C# 中 async 和 await 如何使用？"
+rng = np.random.default_rng(42)
+n = 3000
+queue = rng.integers(0, 101, n)
+size = rng.integers(1, 257, n)  # 请求体大小，单位为 KiB
+write = rng.integers(0, 2, n)  # 1 表示写请求
+extra = 90 * ((queue > 75) & (write == 1))
+latency = 30 + 1.7 * queue + 0.3 * size + 35 * write + extra
+latency = latency + rng.normal(0, 35, n)
+X = np.column_stack((queue, size, write))
+y = (latency > 280).astype(int)
 ```
 
-## 内网练习
+用 `X[:1800]`、`X[1800:2400]`、`X[2400:]` 分段，标签使用相同下标。
+可以从 [Week 03 五折实验](../week03/model_evaluation/cross_validate_model.py)
+复习 Pipeline 的拟合与预测。
 
-缺 PyMuPDF 时，用两到三条带手写页码的合成块完成保存和检索。缺 scikit-learn 时先用手算
-向量校核余弦排序，待依赖补齐再跑真实索引。
+## 自测清单
 
-## 复盘记录
+- [ ] 训练特征形状为 `(1800, 3)`。按给定生成器，训练段有 242 个正例，验证段有 73 个。
+- [ ] 全判正常在验证段产生 73 个 FN，正类 Recall 为 0。
+  模型报告按同一正类口径计算。
+- [ ] 保存切分范围、生成器种子、两组混淆矩阵和验证集 Average Precision，
+  留出测试集到 Week 06。
 
-用 [周复盘模板](../docs/weekly-review-template.md) 记录命令、实际结果和一个失败用例。
-提交前确认文档中的完成状态和自己跑出的结果一致。
+## 离线练习与排错
+
+离线用 NumPy 和 scikit-learn。缺 pandas 时用数组即可。
+若正例数对不上，先检查随机数调用顺序和 `>` 的边界。
+
+<details>
+<summary>跑完再看 · 逻辑回归参考结果</summary>
+
+本地用默认逻辑回归、训练段标准化和 0.50 阈值，验证集混淆矩阵为
+`[[521, 6], [16, 57]]`。行表示真实类别，列表示预测类别，顺序均为 0、1。
+先验算第二行之和是 73，再算出 Recall 为 `57 / 73 ≈ 0.7808`。
+若结果不同，检查正类概率列、切分顺序和预处理拟合范围。
+
+</details>
+
+复盘时写下输入、实际输出和一个需要解释的差异。
+
+[复盘模板](../docs/weekly-review-template.md) · [下一周](../week05/README.md)

@@ -22,16 +22,16 @@ python -B -X utf8 -m rag_demo.build_index
 
 ## 1. 离线｜逐页清洗和切块
 
-继续在 `build_index.py` 中实现 `clean_page` 和 `split_pages`。
-今晚先完成这一节，跑通后再建索引。
+在 `build_index.py` 里复习 `clean`、`split_text` 和 `build_chunks`。
+当前进度与后续专题见 [专题目录](README.md)。
 
 1. 清洗时先统一换行，删除已确认属于页眉、页脚或水印的整行。
    保留 C# 代码内部的换行和缩进。先打印一页的前后对照，确认清洗规则。
 2. 按页切分，每块最多 **500 个字符**，相邻块重叠 **80 个字符**。
    第一块取 `text[0:500]`，第二块取 `text[420:920]`。
    每轮取完当前块后，若已覆盖到页末，就结束这一页。
-3. 每块保存 `chunk_id`、`page`、`text`。
-   例如第 12 页第 2 块用 `p0012-02`，页码沿用解析阶段的原始页码。
+3. 每块保存 `chunk_id`、`page`、`chunk`。
+   例如第 12 页第 2 块用 `p0012_02`，页码沿用解析阶段的原始页码。
 
 **验收**
 
@@ -48,7 +48,7 @@ python -B -X utf8 -m rag_demo.build_index
 1. 用 `TfidfVectorizer(analyzer="char", ngram_range=(2, 4))`
    对全部块文本执行 `fit_transform`，得到稀疏矩阵。
    字符 n-gram 适合本次的中文正文和 C# 术语混合语料。
-2. 把向量化器、矩阵和片段列表一起保存到 `rag_demo/index.pkl`。
+2. 把向量化器、矩阵和片段列表一起保存到 `rag_demo/data/index.pkl`。
    矩阵第 `i` 行必须对应片段列表第 `i` 项。
    只加载自己构建的 pickle。文档或切块规则变动后重新构建。
 

@@ -15,7 +15,6 @@
 - ruff：建议补齐，用于代码质量检查
 - PyTorch、Transformers：进入深度学习阶段再安装
 - MLflow：实验规模变大后再安装
-- LangChain、ChromaDB：RAG 阶段再按实际方案选择，不提前堆依赖
 
 ## GPU
 
