@@ -4,6 +4,7 @@
 
 ## 学习入口
 
+- [Ubuntu 上检查 Codex CLI 与本地模型](docs/ubuntu-codex-setup.md)
 - [Week 01 · 线性回归](week01/README.md)
 - [Week 02 · 逻辑回归与二分类指标](week02/interview-questions.md)
 - [Week 03 · 交叉验证与错例分析](week03/README.md)
