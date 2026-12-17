@@ -55,6 +55,12 @@ if __name__ == "__main__":
 
     assert index_matrix.shape[0] == len(chunks)
 
+
+    '''
+    示例：
+    python3 -m rag_demo.retrieval "async await"
+    python -m rag_demo.retrieval "LINQ"
+    '''
     hits = search_tfidf(args.query, index)
     for hit in hits:
         # 保留原文换行，只把终端预览压成一行。
