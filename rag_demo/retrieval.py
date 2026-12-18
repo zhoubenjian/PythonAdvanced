@@ -70,7 +70,7 @@ def fuse_rrf(
     keyword_hits: list[dict],
     top_k: int = 5,
 ) -> list[dict]:
-    """融合两路已排序的结果，按 RRF 得分返回至多 top_k 个文本块。"""
+    """融合（Reciprocal Rank Fusion, RRF）两路已排序的结果，按 RRF 得分返回至多 top_k 个文本块。"""
     if top_k <= 0:
         return []
 
