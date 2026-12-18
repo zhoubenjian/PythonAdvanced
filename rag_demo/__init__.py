@@ -14,7 +14,7 @@ print(f"Parent Directoty: {Path(__file__).resolve().parents[0]}")   # /home/benj
 nums = np.array([3.141, 2.236, 1.414, 1.732, 2.728, -1.333, -4.123])
 '''
 排序后的下标列表
-argsort 只支持升序，我们需要降序
+argsort 只支持升序，我们需要降序（-nums）
 '''
 rank_ids = (-nums).argsort(kind="stable")
 print(rank_ids)     # [0 4 1 3 2 5 6]
