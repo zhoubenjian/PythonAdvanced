@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from rag_demo.retrieval import load_index, search_tfidf
+from rag_demo.retrieval import load_index, search_tfidf, search_keywords, fuse_rrf
 
 
 def first_hit_rank(hits, expected_pages, k=5):
@@ -19,21 +19,36 @@ def first_hit_rank(hits, expected_pages, k=5):
 
 def batch_first_hit_rank(questions, index, k=5):
     """返回各道可答题的首次命中名次，并记录手册外题的候选数。"""
-    ranks = []
+    if k < 1 or k > 10:
+        raise ValueError(f'k 必须在 1 到 10 之间，当前值为 {k}')
+
+    ranks = {
+        "TF-IDF": [],
+        "关键词": [],
+        "RRF": []
+    }
+
     for row in questions:
-        hits = search_tfidf(row['question'], index, top_k=k)
-        question_id = row['question_id']
-        expected_pages = row['expected_pages']
+        tfidf_hits = search_tfidf(row["question"], index, top_k=10)
+        keyword_hits = search_keywords(row["question"], index, top_k=10)
+        rankings = {
+            "TF-IDF": tfidf_hits[:k],
+            "关键词": keyword_hits[:k],
+            "RRF": fuse_rrf(tfidf_hits, keyword_hits, top_k=k),
+        }
 
-        # 空页码列表表示手册外题，此类题只记录候选数。
-        if not expected_pages:
-            print(f'{question_id}手册外题，候选数{len(hits)}')
-            continue
+        question_id = row["question_id"]
+        expected_pages = row["expected_pages"]
 
-        rank = first_hit_rank(hits, expected_pages, k=k)
-        # 未命中的可答题留在列表中，汇总时仍计入分母。
-        ranks.append(rank)
-        print(f'{question_id}首次命中名次{rank}')
+        for method, hits in rankings.items():
+            if not expected_pages:
+                print(f'{question_id} {method} 候选数 {len(hits)}')
+                continue
+            rank = first_hit_rank(hits, expected_pages, k=k)
+
+            # 未命中的可答题保留 None，确保统计分母正确
+            ranks[method].append(rank)
+            print(f'{question_id} {method} 首次命中名次 {rank}')
 
     return ranks
 
@@ -47,11 +62,14 @@ if __name__ == '__main__':
         questions = [json.loads(line) for line in file if line.strip()]
 
     index = load_index(base_dir / "data/index.pkl")
-    ranks = batch_first_hit_rank(questions, index)
+    ranks = batch_first_hit_rank(questions, index, k=5)
 
-    if ranks:
-        hit_count = sum(rank is not None for rank in ranks)
-        # MRR 对所有可答题取平均，未命中题的倒数名次贡献为 0。
-        mrr = sum(1 / rank for rank in ranks if rank is not None) / len(ranks)
-        print(f'Hit@5 = {hit_count / len(ranks):.4f}')
-        print(f'MRR@5 = {mrr:.4f}')
+    for method, method_ranks in ranks.items():
+        if not method_ranks:
+            continue
+        hit_count = sum(rank is not None for rank in method_ranks)
+        mrr = sum(1 / rank for rank in method_ranks if rank is not None) / len(method_ranks)
+
+        total = len(method_ranks)
+        print(f'{method} Hit@5 = {hit_count}/{total} = {hit_count / total:.4f}')
+        print(f'{method} MRR@5 = {mrr:.4f}')
