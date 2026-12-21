@@ -64,6 +64,7 @@ if __name__ == '__main__':
     index = load_index(base_dir / "data/index.pkl")
     ranks = batch_first_hit_rank(questions, index, k=5)
 
+    print()
     for method, method_ranks in ranks.items():
         if not method_ranks:
             continue
@@ -73,3 +74,5 @@ if __name__ == '__main__':
         total = len(method_ranks)
         print(f'{method} Hit@5 = {hit_count}/{total} = {hit_count / total:.4f}')
         print(f'{method} MRR@5 = {mrr:.4f}')
+
+        print('-'  * 50)
