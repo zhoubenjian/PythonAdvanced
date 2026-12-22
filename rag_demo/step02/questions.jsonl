@@ -1,3 +1,12 @@
 {"question_id":"q01","question":"LINQ 的延迟执行是什么意思？","expected_pages":[377],"evidence":"只有在循环访问查询变量后，才会执行查询（例如，在 foreach 语句中）。"}
 {"question_id":"q02","question":"C# 的 async 方法里没有 await 会怎样？","expected_pages":[575],"evidence":"如果异步方法未使用 await 运算符标记暂停点，则该方法会作为同步方法执行，即使有 async 修饰符，也不例外。编译器将为此类方法发布一个警告。"}
 {"question_id":"q03","question":"Python 的 asyncio.gather() 遇到子任务异常时如何处理？","expected_pages":[],"evidence":""}
+{"question_id":"q04","question":"C# 中值类型和引用类型有什么区别？","expected_pages":[27, 73],"evidence":"值类型的变量在内存中内联存储实例的内容。换言之，record struct Point 存储了两个整数：X 和 Y。引用类型的变量存储指向实例存储空间的引用或指针。"}
+{"question_id":"q05","question":"yield return 有什么作用？","expected_pages":[653],"evidence":"迭代器使用 yield return 语句返回元素，每次返回一个。到达 yield return 语句后，会记住当前位置，以便调用方可以请求序列中的下一个元素。"}
+{"question_id":"q06","question":"委托和事件有什么关系？","expected_pages":[676],"evidence":"实际上，事件是建立在对委托的语言支持之上的。事件是对象用于（向系统中的所有相关组件）广播已发生事情的一种方式。任何其他组件都可以订阅事件，并在事件引发时得到通知。"}
+{"question_id":"q07","question":"使用 using 语句有什么好处？","expected_pages":[49],"evidence":"该 using 语句自动释放非内存资源。"}
+{"question_id":"q08","question":"什么是装箱与拆箱？","expected_pages":[1038],"evidence":"装箱是将值类型转换为 object 类型或由此值类型实现的任何接口类型的过程。常见语言运行时 (CLR) 对值类型进行装箱时，会将值包装在 System.Object 实例中并将其存储在托管堆中。取消装箱将从对象中提取值类型。"}
+{"question_id":"q09","question":"IAsyncEnumerable 有什么作用？","expected_pages":[579, 614],"evidence":"IAsyncEnumerable<T>，对于返回异步流的异步方法。"}
+{"question_id":"q10","question":"Java 中 HashMap 的扩容机制是什么？","expected_pages":[],"evidence":""}
+{"question_id":"q11","question":"Redis 如何实现分布式锁？","expected_pages":[],"evidence":""}
+{"question_id":"q12","question":"Spring Boot 自动配置的原理是什么？","expected_pages":[],"evidence":""}
