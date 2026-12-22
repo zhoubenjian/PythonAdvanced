@@ -13,6 +13,15 @@ def load_index(index_path: Path) -> dict:
         return pickle.load(file)
 
 
+def extract_terms(text: str) -> set[str]:
+    """从文本中提取术语，忽略大小写和保留井号。"""
+    if not text.strip():
+        return set()
+
+    pattern = r"[A-Za-z_][A-Za-z0-9_]*#?"
+    return set(re.findall(pattern, text.lower()))
+
+
 def search_tfidf(
     query: str,
     index: dict,
@@ -48,14 +57,13 @@ def search_keywords(
         return []
 
     # 忽略大小写并保留 C# 的井号。集合让重复出现的术语只计一次。
-    pattern = r"[A-Za-z_][A-Za-z0-9_]*#?"
-    query_terms = set(re.findall(pattern, query.lower()))
+    query_terms = extract_terms(query)
     if not query_terms:
         return []
 
     hits = []
     for chunk in index["chunks"]:
-        chunk_terms = set(re.findall(pattern, chunk["chunk"].lower()))
+        chunk_terms = extract_terms(chunk["chunk"])
         score = len(query_terms & chunk_terms)
         if score > 0:
             hits.append(dict(chunk, score=score))
@@ -100,6 +108,13 @@ def fuse_rrf(
 
 
 if __name__ == "__main__":
+
+    assert extract_terms("C#") == {"c#"}
+    assert extract_terms("async ASYNC") == {"async"}
+    assert extract_terms("IAsyncEnumerable") == {"iasyncenumerable"}
+    assert extract_terms("") == set()
+    assert extract_terms("   ") == set()
+
     # 先解析参数，让 --help 和参数校验在读取索引文件前完成。
     parser = argparse.ArgumentParser(description="检索 C# 手册")
     parser.add_argument("query", help="要检索的问题")

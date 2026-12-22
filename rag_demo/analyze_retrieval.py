@@ -67,6 +67,7 @@ def analyze_question(
 
 
 if __name__ == "__main__":
+    # 加载问题数据
     base_dir = Path(__file__).resolve().parent
     questions_path = base_dir / 'step02' / 'questions.jsonl'
     with questions_path.open(encoding="utf-8") as file:

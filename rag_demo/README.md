@@ -14,7 +14,8 @@
 更换依赖版本后如有差异，记录原因并重新核对页码和块长度。
 
 专题 01 已跑通，复现命令和实测结果见 [TF-IDF 检索](step01/README.md)。
-下一步实现关键词通道，并对照两路排名，再做 RRF 融合。[专题 02](step02/README.md)
+[专题 02](step02/README.md) 已完成双路检索、RRF 融合和首轮评测。
+下一步从[检索复盘](step02/retrieval-review.md)的 q06 入手，练习中文关键词提取。
 
 - [当前 RAG 开发指南](development-guide.md)
 - [Week 03 实验复盘](../week03/README.md)
