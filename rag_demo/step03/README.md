@@ -9,7 +9,7 @@
 
 ## 交付物
 
-在 `rag_demo/ask.py` 串起检索、证据编号、回答器和引用校验。
+在 `rag_demo/generation/ask.py` 串起检索、证据编号、回答器和引用校验。
 
 ## 开发任务
 

@@ -7,7 +7,7 @@
 ## 从哪里开始
 
 当前已完成 PDF 解析、清洗、重叠切块和 TF-IDF 索引落盘。
-`rag_demo/retrieval.py` 可以在独立进程加载 `rag_demo/data/index.pkl`，
+[检索模块](retrieval/retrieval.py) 可以在独立进程加载 `rag_demo/data/index.pkl`，
 按命令行传入的问题返回块 ID、页码、相似度和正文预览。
 现有正文键为 `chunk`，块 ID 形如 `p0004_01`。
 此前同一份 PDF 的本机基准为 1346 个有文本的页面和 3448 个块。
@@ -52,6 +52,45 @@
   [笔记](step11/knowledge-notes.md) · [问答](step11/interview-questions.md)
 - [专题 12 · 项目讲解、简历和模拟面试](step12/README.md)
   [笔记](step12/knowledge-notes.md) · [问答](step12/interview-questions.md)
+
+## 代码目录与运行命令
+
+专题目录 `step01/` 到 `step12/` 保留学习任务、笔记和复盘。代码按功能组织。
+以下命令在仓库根目录运行。切换设备后先按[开发指南](development-guide.md)准备环境。
+
+| 目录 | 主要内容 |
+| --- | --- |
+| `indexing/` | [解析手册、切块和构建索引](indexing/build_index.py) |
+| `retrieval/` | [TF-IDF、关键词和 RRF](retrieval/retrieval.py) |
+| `evaluation/` | 题集、批量评测和单题分析，详见[专题 02](step02/README.md) |
+| `tests/` | [手写复习练习](tests/review_test.py) |
+| `generation/`、`api/` | 分别为专题 03 的问答和专题 04 的服务接口预留 |
+
+```bash
+# 新环境首次运行或手册、切块规则发生变化时构建索引
+python -m rag_demo.indexing.build_index
+
+# 使用本地索引
+python -m rag_demo.retrieval "LINQ 的延迟执行是什么意思？"
+python -m rag_demo.evaluation.evaluate_retrieval
+python -m rag_demo.evaluation.analyze_retrieval
+python -m rag_demo.tests.review_test
+```
+
+[公共路径](paths.py) 统一定位手册、索引和题集。
+检索包通过 [`__init__.py`](retrieval/__init__.py) 导出常用函数，
+通过 [`__main__.py`](retrieval/__main__.py) 提供命令行入口。
+
+```python
+from rag_demo.paths import INDEX_PATH
+from rag_demo.retrieval import load_index, search_tfidf
+
+index = load_index(INDEX_PATH)
+hits = search_tfidf("LINQ", index, top_k=5)
+```
+
+在 PyCharm 中选择 **Module name**，填入上面命令中 `-m` 后的模块名，
+例如 `rag_demo.retrieval`。工作目录选仓库根目录，查询放在 **Parameters** 中。
 
 ## 到现场前的离线准备
 

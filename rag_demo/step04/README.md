@@ -9,7 +9,7 @@
 
 ## 交付物
 
-`rag_demo/api.py` 提供 `/health` 和 `POST /ask`，为 Java 接入准备请求响应样例。
+`rag_demo/api/main.py` 提供 `/health` 和 `POST /ask`，为 Java 接入准备请求响应样例。
 
 ## 开发任务
 
@@ -25,7 +25,7 @@
 
 ## 验收清单
 
-- [ ] 在仓库根目录用 `python -m uvicorn rag_demo.api:app --host 127.0.0.1 --port 8000`
+- [ ] 在仓库根目录用 `python -m uvicorn rag_demo.api.main:app --host 127.0.0.1 --port 8000`
   启动实现后的服务。
 - [ ] 验证健康检查、正常问答、手册外拒答、纯空白输入。正常答案至少有一条合法引用，拒答
   返回空引用列表。

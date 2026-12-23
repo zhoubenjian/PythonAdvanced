@@ -1,6 +1,6 @@
 import json
-from pathlib import Path
 
+from rag_demo.paths import INDEX_PATH, QUESTIONS_PATH
 from rag_demo.retrieval import load_index, search_tfidf, search_keywords, fuse_rrf
 
 
@@ -68,10 +68,8 @@ def analyze_question(
 
 if __name__ == "__main__":
     # 加载问题数据
-    base_dir = Path(__file__).resolve().parent
-    questions_path = base_dir / 'step02' / 'questions.jsonl'
-    with questions_path.open(encoding="utf-8") as file:
+    with QUESTIONS_PATH.open(encoding="utf-8") as file:
         questions = [json.loads(line) for line in file if line.strip()]
 
-    index = load_index(base_dir / 'data' / 'index.pkl')
+    index = load_index(INDEX_PATH)
     analyze_question(questions[0], index)

@@ -11,18 +11,18 @@
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install pymupdf scikit-learn
-python -B -X utf8 -m rag_demo.build_index
+python -B -X utf8 -m rag_demo.indexing.build_index
 ```
 
-先确认 Linux 上有 `rag_demo/build_index.py`、
-`rag_demo/pdf/dotnet-csharp.pdf` 和这份指南。
-如果 Windows 上的改动尚未推送，可以把这些文件复制过去再继续。
+先同步完整的 `rag_demo/`，包括 [构建脚本](indexing/build_index.py)、
+[公共路径](paths.py) 和 `rag_demo/pdf/dotnet-csharp.pdf`。
+本地索引不随 Git 同步，在新环境运行上面的命令生成。
 当前解析步骤的验收结果是 **1346 个有文本的页面**，
 第 1101 页附近保留下来的页码是 `[1100, 1102]`。
 
 ## 1. 离线｜逐页清洗和切块
 
-在 `build_index.py` 里复习 `clean`、`split_text` 和 `build_chunks`。
+在 [构建脚本](indexing/build_index.py) 里复习 `clean`、`split_text` 和 `build_chunks`。
 当前进度与后续专题见 [专题目录](README.md)。
 
 1. 清洗时先统一换行，删除已确认属于页眉、页脚或水印的整行。
@@ -60,17 +60,17 @@ python -B -X utf8 -m rag_demo.build_index
 
 ## 3. 在线｜双路检索与 RRF
 
-在 `retrieval.py` 实现检索。启动时加载一次离线索引。
+在 [检索模块](retrieval/retrieval.py) 实现检索。启动时加载一次离线索引。
 
 1. 一路用 TF-IDF 余弦相似度，另一路用关键词或 C# 标识符匹配。
    两路各取前 10 个有匹配的片段。先用 `async`、`await`、`LINQ`
    之类手册里能核对的术语验证，各路打印 `chunk_id` 和页码。
 2. 对同一个 `chunk_id`，把它在各路的 `1 / (60 + rank)` 加起来，
-   名次从 1 开始，未出现的路贡献 0。按总分降序取前 4 个片段。
+   名次从 1 开始，未出现的路贡献 0。按总分降序取前 5 个片段。
    无候选时直接返回资料不足。也准备手册外问题，
    检查是否存在只有零星词匹配、却没有答案依据的情况。
 
-**验收**　用两条手写排名验算 RRF，再用真实查询检查前 4 个片段。
+**验收**　用两条手写排名验算 RRF，再用真实查询检查前 5 个片段。
 把一条可回答问题的预期页码记下来，检查它是否出现在候选中。
 
 **面试追问**　RRF 为什么按名次？两路分数的尺度可以不同，按名次融合就
@@ -78,7 +78,8 @@ python -B -X utf8 -m rag_demo.build_index
 
 ## 4. 在线｜生成回答与校验引用
 
-在 `ask.py` 接上检索。先用命令行跑通，再接 FastAPI 的 `POST /ask`。
+在专题 03 的 `generation/ask.py` 接上检索。先用命令行跑通，
+再在专题 04 的 `api/main.py` 接入 FastAPI 的 `POST /ask`。
 
 1. 将命中片段编号为 `[1]`、`[2]`，随正文附上原始页码。
    Prompt 要求每个主要结论附引用，资料不足时明确说明。

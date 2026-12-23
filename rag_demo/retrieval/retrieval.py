@@ -6,6 +6,8 @@ from pathlib import Path
 
 from sklearn.metrics.pairwise import cosine_similarity
 
+from rag_demo.paths import INDEX_PATH
+
 
 def load_index(index_path: Path) -> dict:
     """从本地构建产物加载向量化器、索引矩阵和文本块。"""
@@ -107,8 +109,8 @@ def fuse_rrf(
     return ranked[:top_k]
 
 
-if __name__ == "__main__":
-
+def main() -> None:
+    """从命令行读取问题，展示双路检索与融合排名。"""
     assert extract_terms("C#") == {"c#"}
     assert extract_terms("async ASYNC") == {"async"}
     assert extract_terms("IAsyncEnumerable") == {"iasyncenumerable"}
@@ -120,8 +122,7 @@ if __name__ == "__main__":
     parser.add_argument("query", help="要检索的问题")
     args = parser.parse_args()
 
-    index_path = Path(__file__).resolve().parent / "data" / "index.pkl"
-    index = load_index(index_path)
+    index = load_index(INDEX_PATH)
 
     index_matrix = index["index_matrix"]
     chunks = index["chunks"]
@@ -152,3 +153,7 @@ if __name__ == "__main__":
 
     rrf_hits = fuse_rrf(tfidf_hits, keyword_hits, top_k=5)
     print("RRF:", [(hit["chunk_id"], round(hit["rrf_score"], 6)) for hit in rrf_hits])
+
+
+if __name__ == "__main__":
+    main()

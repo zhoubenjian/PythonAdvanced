@@ -9,7 +9,8 @@
 
 ## 交付物
 
-`rag_demo/build_index.py` 负责构建，`rag_demo/retrieval.py` 负责加载和查询。
+[构建脚本](../indexing/build_index.py) 负责构建，
+[检索模块](../retrieval/retrieval.py) 负责加载和查询。
 
 ## 开发任务
 
@@ -36,7 +37,7 @@
 在仓库根目录运行。如果本机已有自己构建的索引，可以从第二条命令开始。
 
 ```bash
-python -m rag_demo.build_index
+python -m rag_demo.indexing.build_index
 python -m rag_demo.retrieval "LINQ"
 python -m rag_demo.retrieval "C# 中 async 和 await 如何使用？"
 python -m rag_demo.retrieval --help

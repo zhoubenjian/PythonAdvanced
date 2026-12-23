@@ -6,6 +6,8 @@ from importlib.metadata import version
 from pathlib import Path
 from sklearn.feature_extraction.text import TfidfVectorizer
 
+from rag_demo.paths import INDEX_PATH, PDF_PATH
+
 
 def load_pdf_pages(pdf_path: Path) -> list[tuple[int, str]]:
     """返回有文本的 PDF 页面及其从 1 开始的原始页码。"""
@@ -93,9 +95,7 @@ def save_index(
 
 if __name__ == "__main__":
 
-    # 以脚本目录定位 PDF，避免依赖运行命令时的工作目录。
-    pdf_path = Path(__file__).resolve().parent / "pdf" / "dotnet-csharp.pdf"
-    pages = load_pdf_pages(pdf_path)
+    pages = load_pdf_pages(PDF_PATH)
 
     print(f"提取到文本的页数：{len(pages)}")
     for page_number, text in pages[:3]:
@@ -145,7 +145,7 @@ if __name__ == "__main__":
     assert query_vector.nnz > 0
 
 
-    index_path = Path(__file__).resolve().parent / "data" / "index.pkl"
-    index_path.parent.mkdir(parents=True, exist_ok=True)
-    save_index(index_path, vectorizer, index_matrix, pdf_chunks)
-    print(f"索引已保存：{index_path}")
+    # 构建和查询共用索引路径。首次运行时创建本地数据目录。
+    INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
+    save_index(INDEX_PATH, vectorizer, index_matrix, pdf_chunks)
+    print(f"索引已保存：{INDEX_PATH}")

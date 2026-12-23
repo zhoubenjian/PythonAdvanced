@@ -1,6 +1,7 @@
 # 专题 02 检索复盘
 
-[返回任务](README.md) · [评测题集](questions.jsonl) · [检索实现](../retrieval.py)
+[返回任务](README.md) · [评测题集](../evaluation/questions.jsonl)
+· [检索实现](../retrieval/retrieval.py)
 
 ## 复现首轮结果
 
@@ -8,8 +9,8 @@
 Python 3.12.3、scikit-learn 1.9.1，本地索引共 3,448 个文本块。
 
 ```bash
-python -m rag_demo.evaluate_retrieval
-python -m rag_demo.analyze_retrieval
+python -m rag_demo.evaluation.evaluate_retrieval
+python -m rag_demo.evaluation.analyze_retrieval
 ```
 
 第一条命令评估全部 12 题。第二条默认只展示 q01。
@@ -17,13 +18,12 @@ python -m rag_demo.analyze_retrieval
 
 ```python
 import json
-from pathlib import Path
-from rag_demo.analyze_retrieval import analyze_question
+from rag_demo.evaluation.analyze_retrieval import analyze_question
+from rag_demo.paths import INDEX_PATH, QUESTIONS_PATH
 from rag_demo.retrieval import load_index
 
-base = Path("rag_demo")
-index = load_index(base / "data/index.pkl")
-with (base / "step02/questions.jsonl").open(encoding="utf-8") as file:
+index = load_index(INDEX_PATH)
+with QUESTIONS_PATH.open(encoding="utf-8") as file:
     for line in file:
         if not line.strip():
             continue

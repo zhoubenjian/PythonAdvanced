@@ -9,7 +9,9 @@
 
 ## 交付物
 
-继续使用 `rag_demo/retrieval.py`，新增小型标注集和 `evaluate_retrieval.py`。
+继续使用[检索模块](../retrieval/retrieval.py)。
+[标注题集](../evaluation/questions.jsonl)、[批量评测](../evaluation/evaluate_retrieval.py)
+和[单题分析](../evaluation/analyze_retrieval.py) 放在 `rag_demo/evaluation/`。
 
 ## 开发任务
 
