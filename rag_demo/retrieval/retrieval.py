@@ -9,6 +9,18 @@ from sklearn.metrics.pairwise import cosine_similarity
 from rag_demo.paths import INDEX_PATH
 
 
+# C# 领域中文术语，用于补充英文标识符检索
+CHINESE_TERMS = {
+    "委托",
+    "事件",
+    "装箱",
+    "拆箱",
+    "值类型",
+    "引用类型",
+    "延迟执行",
+}
+
+
 def load_index(index_path: Path) -> dict:
     """从本地构建产物加载向量化器、索引矩阵和文本块。"""
     with index_path.open("rb") as file:
@@ -16,12 +28,21 @@ def load_index(index_path: Path) -> dict:
 
 
 def extract_terms(text: str) -> set[str]:
-    """从文本中提取术语，忽略大小写和保留井号。"""
+    """提取英文标识符及中文领域术语。"""
     if not text.strip():
         return set()
 
+    # 统一英文大小写。末尾的 #? 保留 C# 中的井号，避免与 C 混淆。
     pattern = r"[A-Za-z_][A-Za-z0-9_]*#?"
-    return set(re.findall(pattern, text.lower()))
+    english_terms = set(re.findall(pattern, text.lower()))
+
+    # 只保留当前文本包含的词。直接复制整张词表会让无关查询也匹配所有非空块。
+    chinese_terms = {
+        term for term in CHINESE_TERMS if term in text
+    }
+
+    # 用并集合并两类术语，同一个术语出现多次也只保留一份。
+    return english_terms | chinese_terms
 
 
 def search_tfidf(
@@ -58,7 +79,7 @@ def search_keywords(
     if not query.strip() or top_k <= 0:
         return []
 
-    # 忽略大小写并保留 C# 的井号。集合让重复出现的术语只计一次。
+    # 查询与文本块共用提取规则。查询没有可用术语时可以跳过全文扫描。
     query_terms = extract_terms(query)
     if not query_terms:
         return []
@@ -66,6 +87,7 @@ def search_keywords(
     hits = []
     for chunk in index["chunks"]:
         chunk_terms = extract_terms(chunk["chunk"])
+        # 交集大小就是命中的不同术语数。例如同时命中“委托”和“事件”得 2 分。
         score = len(query_terms & chunk_terms)
         if score > 0:
             hits.append(dict(chunk, score=score))
@@ -111,13 +133,18 @@ def fuse_rrf(
 
 def main() -> None:
     """从命令行读取问题，展示双路检索与融合排名。"""
+    # 加载索引前先验证提取规则，覆盖大小写、混合输入、重复词和无匹配的情况。
     assert extract_terms("C#") == {"c#"}
     assert extract_terms("async ASYNC") == {"async"}
     assert extract_terms("IAsyncEnumerable") == {"iasyncenumerable"}
     assert extract_terms("") == set()
     assert extract_terms("   ") == set()
+    assert extract_terms("委托和事件有什么关系？") == {"委托", "事件"}
+    assert extract_terms("C# 中的值类型") == {"c#", "值类型"}
+    assert extract_terms("事件和事件") == {"事件"}
+    assert extract_terms("今天天气怎么样？") == set()
 
-    # 先解析参数，让 --help 和参数校验在读取索引文件前完成。
+    # python -m rag_demo.retrieval "LINQ 查询" 将引号内的整句话传给 args.query。
     parser = argparse.ArgumentParser(description="检索 C# 手册")
     parser.add_argument("query", help="要检索的问题")
     args = parser.parse_args()
@@ -134,7 +161,7 @@ def main() -> None:
 
     assert index_matrix.shape[0] == len(chunks)
 
-    # 两路各检索一次。终端展示部分单路结果，RRF 使用两路完整的候选排名。
+    # 两路各取至多 10 个候选。下方切片只影响展示，第 6～10 名仍能参与 RRF 融合。
     tfidf_hits = search_tfidf(args.query, index, top_k=10)
     keyword_hits = search_keywords(args.query, index, top_k=10)
     for hit in tfidf_hits[:5]:
