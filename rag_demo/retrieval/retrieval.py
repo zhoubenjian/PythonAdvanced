@@ -20,6 +20,11 @@ CHINESE_TERMS = {
     "延迟执行",
 }
 
+# 将不同表达统一映射到标准术语
+TERM_ALIASES = {
+    "取消装箱": "拆箱",
+}
+
 
 def load_index(index_path: Path) -> dict:
     """从本地构建产物加载向量化器、索引矩阵和文本块。"""
@@ -32,6 +37,9 @@ def extract_terms(text: str) -> set[str]:
     if not text.strip():
         return set()
 
+    # 先统一术语表达，避免将“取消装箱”误识别为“装箱”
+    text = normalize_terms(text)
+
     # 统一英文大小写。末尾的 #? 保留 C# 中的井号，避免与 C 混淆。
     pattern = r"[A-Za-z_][A-Za-z0-9_]*#?"
     english_terms = set(re.findall(pattern, text.lower()))
@@ -43,6 +51,14 @@ def extract_terms(text: str) -> set[str]:
 
     # 用并集合并两类术语，同一个术语出现多次也只保留一份。
     return english_terms | chinese_terms
+
+
+def normalize_terms(text: str) -> str:
+    """将文本中的同义表达转换为标准术语。"""
+    # 遍历别名映射，将不同表达统一为标准术语
+    for alias, standard in TERM_ALIASES.items():
+        text = text.replace(alias, standard)
+    return text
 
 
 def search_tfidf(
@@ -143,6 +159,22 @@ def main() -> None:
     assert extract_terms("C# 中的值类型") == {"c#", "值类型"}
     assert extract_terms("事件和事件") == {"事件"}
     assert extract_terms("今天天气怎么样？") == set()
+
+    # 验证术语归一化
+    assert normalize_terms("取消装箱") == "拆箱"
+    assert normalize_terms("装箱") == "装箱"
+    assert normalize_terms("装箱与取消装箱") == "装箱与拆箱"
+
+    # 验证归一化与关键词提取的组合效果
+    assert extract_terms("取消装箱") == {"拆箱"}
+    assert extract_terms("取消装箱与拆箱") == {"拆箱"}
+    assert extract_terms("C# 装箱与取消装箱") == {
+        "c#", "装箱", "拆箱"
+    }
+
+    # 验证幂等性
+    text = "什么是取消装箱？"
+    assert normalize_terms(normalize_terms(text)) == normalize_terms(text)
 
     # python -m rag_demo.retrieval "LINQ 查询" 将引号内的整句话传给 args.query。
     parser = argparse.ArgumentParser(description="检索 C# 手册")

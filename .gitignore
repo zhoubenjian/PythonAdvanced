@@ -32,6 +32,10 @@ htmlcov/
 .ruff_cache/
 .hypothesis/
 
+# Personal RAG practice (both the original and current paths)
+/rag_demo/review_test.py
+/rag_demo/tests/review_test.py
+
 # Jupyter
 .ipynb_checkpoints/
 

@@ -14,8 +14,9 @@
 更换依赖版本后如有差异，记录原因并重新核对页码和块长度。
 
 专题 01 已跑通，复现命令和实测结果见 [TF-IDF 检索](step01/README.md)。
-[专题 02](step02/README.md) 已完成双路检索、RRF 融合和首轮评测。
-下一步从[检索复盘](step02/retrieval-review.md)的 q06 入手，练习中文关键词提取。
+[专题 02](step02/README.md) 已完成双路检索、RRF 融合和术语归一化。
+[检索复盘](step02/retrieval-review.md) 记录了三轮对照结果。
+接下来从[专题 03](step03/README.md) 的证据编号练习开始。
 
 - [当前 RAG 开发指南](development-guide.md)
 - [Week 03 实验复盘](../week03/README.md)
@@ -63,7 +64,7 @@
 | `indexing/` | [解析手册、切块和构建索引](indexing/build_index.py) |
 | `retrieval/` | [TF-IDF、关键词和 RRF](retrieval/retrieval.py) |
 | `evaluation/` | 题集、批量评测和单题分析，详见[专题 02](step02/README.md) |
-| `tests/` | [手写复习练习](tests/review_test.py) |
+| `tests/` | 测试目录，个人复习脚本仅在本地保留 |
 | `generation/`、`api/` | 分别为专题 03 的问答和专题 04 的服务接口预留 |
 
 ```bash
@@ -74,7 +75,6 @@ python -m rag_demo.indexing.build_index
 python -m rag_demo.retrieval "LINQ 的延迟执行是什么意思？"
 python -m rag_demo.evaluation.evaluate_retrieval
 python -m rag_demo.evaluation.analyze_retrieval
-python -m rag_demo.tests.review_test
 ```
 
 [公共路径](paths.py) 统一定位手册、索引和题集。

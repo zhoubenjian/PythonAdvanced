@@ -11,6 +11,40 @@
 
 在 `rag_demo/generation/ask.py` 串起检索、证据编号、回答器和引用校验。
 
+## 第一练：把检索结果整理成证据表
+
+先在 `generation/ask.py` 实现下列函数。输入 `hits` 已按 RRF 得分排好序。
+这一步只处理候选数据，无需调用模型。
+
+```python
+def build_evidence(
+    hits: list[dict], max_chunks: int = 3, max_chars: int = 1200
+) -> dict[int, dict]:
+    """为本次请求的候选分配连续编号，并保留来源。"""
+```
+
+本练习约定使用整数作为键，展示引用时再加方括号。
+保持候选顺序，跳过空白正文。只统计正文的字符数，整块放不下时停止。
+空输入或任一上限小于等于 0 时返回空字典。保留原文，不修改输入。
+
+先手算下面两个片段分别能否放入预算，再将测试放在主入口运行。
+
+```python
+hits = [
+    {"chunk_id": "p0004_01", "page": 4, "chunk": "甲乙"},
+    {"chunk_id": "p0005_01", "page": 5, "chunk": "丙丁"},
+]
+assert build_evidence([]) == {}
+assert build_evidence(hits, max_chars=3) == {1: hits[0]}
+assert build_evidence(hits, max_chars=4) == {1: hits[0], 2: hits[1]}
+assert build_evidence(hits, max_chunks=1) == {1: hits[0]}
+```
+
+再从仓库根目录运行 `python -m rag_demo.retrieval "什么是装箱与拆箱？"`。
+把两路各 10 条候选融合后的前 5 条传给 `build_evidence()`。
+按专题 02 最后一轮的索引和代码，引用 `[1]` 应映射到 `p1038_01`、
+第 1038 页，正文中仍能看到“取消装箱”。页码始终取自候选。
+
 ## 开发任务
 
 1. 把 Top-K 候选编号为 `[1]`、`[2]` 等。让每个编号映射到 `chunk_id`、原始页和正文，并
