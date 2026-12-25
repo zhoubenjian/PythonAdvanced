@@ -8,7 +8,7 @@ def analyze_question(
         question: dict,
         index: dict,
         k: int = 5,
-):
+) -> None:
     """分析单个问题在不同检索方式下的排名及命中情况。"""
     if not 1 <= k <= 10:
         raise ValueError("k 必须在 1 到 10 之间")
