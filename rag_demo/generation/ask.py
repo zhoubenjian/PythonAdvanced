@@ -3,14 +3,22 @@
 import json
 import re
 
+from collections.abc import Callable
+
 from rag_demo.paths import INDEX_PATH
 from rag_demo.retrieval import fuse_rrf, load_index, search_keywords, search_tfidf
 
 
+AnswerGenerator = Callable[
+    [str, dict[int, dict]],
+    str | None,
+]
+
+
 def build_evidence(
-    hits: list[dict],
-    max_chunks: int = 3,
-    max_chars: int = 1200,
+        hits: list[dict],
+        max_chunks: int = 3,
+        max_chars: int = 1200,
 ) -> dict[int, dict]:
     """按检索排名收录完整片段，返回本次问答的引用编号与原文映射。
 
@@ -52,8 +60,8 @@ def build_evidence(
 
 
 def local_answer(
-    question: str,
-    evidence: dict[int, dict],
+        question: str,
+        evidence: dict[int, dict],
 ) -> str | None:
     """为固定问题抽取两个定义，末尾附上同一条证据的引用编号。
 
@@ -87,8 +95,8 @@ def local_answer(
 
 
 def extract_sentence(
-    text: str,
-    prefix: str,
+        text: str,
+        prefix: str,
 ) -> str | None:
     """从句首或行首匹配指定前缀，保留原文到中文句号为止。"""
     if not text.strip() or not prefix.strip():
@@ -120,8 +128,8 @@ def extract_citation_ids(answer: str) -> list[int]:
 
 
 def validate_citations(
-    citation_ids: list[int],
-    evidence: dict[int, dict],
+        citation_ids: list[int],
+        evidence: dict[int, dict],
 ) -> list[dict] | None:
     """校验编号是否存在并回填来源。原文是否支持答案中的结论需要单独核对。"""
 
@@ -157,7 +165,35 @@ def insufficient_evidence() -> dict:
     }
 
 
-def ask(question: str, index: dict) -> dict:
+def mock_valid_answer(
+        question: str,
+        evidence: dict[int, dict],
+) -> str | None:
+    """模拟带有合法引用的回答。"""
+    return '装箱是将值类型转换为对象。[1]'
+
+
+def mock_no_citation_answer(
+    question: str,
+    evidence: dict[int, dict],
+) -> str | None:
+    """模拟没有引用的回答。"""
+    return '装箱是将值类型转换为对象。'
+
+
+def mock_invalid_answer(
+        question: str,
+        evidence: dict[int, dict],
+) -> str | None:
+    """模拟带有越界引用的回答。"""
+    return '装箱是将值类型转换为对象。[99]'
+
+
+def ask(
+        question: str,
+        index: dict,
+        answer_generator: AnswerGenerator | None = None,
+) -> dict:
     """串联检索、证据构建、回答生成、引用校验及统一拒答。"""
 
     # 空白问题直接拒答，避免执行两路检索。
@@ -176,8 +212,13 @@ def ask(question: str, index: dict) -> dict:
     if not evidence:
         return insufficient_evidence()
 
-    # 即使有检索结果，也可能缺少完整定义，或问题超出本地回答器的范围。
-    answer = local_answer(question, evidence)
+    # 优先使用自定义回答器，若无则使用本地回答器。
+    if answer_generator is None:
+        answer_generator = local_answer
+
+    # 统一调用选定的回答器。
+    answer = answer_generator(question, evidence)
+
     if not answer:
         return insufficient_evidence()
 
@@ -294,8 +335,9 @@ if __name__ == "__main__":
 
     # 正常问题
     question = "什么是装箱与拆箱？"
-    result = ask(question, index)
 
+    # 1. 默认回答器
+    result = ask(question, index)
     # 格式化输出 JSON，保留中文
     print(json.dumps(result, ensure_ascii=False, indent=4))
 
@@ -309,6 +351,23 @@ if __name__ == "__main__":
             "page": 1038,
         }
     ]
+    assert result["status"] == "answered"
+
+    # 2. 模拟合法引用
+    result = ask(question, index, mock_valid_answer)
+    assert result["status"] == "answered"
+    assert result["answer"] == "装箱是将值类型转换为对象。[1]"
+    assert result["citations"][0]["page"] == 1038
+
+    # 3. 模拟越界引用
+    result = ask(question, index, mock_invalid_answer)
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
+
+    # 4. 模拟无引用
+    result = ask(question, index, mock_no_citation_answer)
+    assert result["status"] == "insufficient_evidence"
+    assert result["citations"] == []
 
     # 手册外问题
     result = ask("Redis 如何实现分布式锁？", index)
