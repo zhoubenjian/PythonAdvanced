@@ -1,6 +1,6 @@
 # Week 12 · 大模型结构化输出与工具调用 · 知识点总结
 
-[本周任务](README.md) · [面试问答](interview-questions.md)
+[本周任务](README.md) · [常见问题](faq.md)
 
 ## 结构和语义
 

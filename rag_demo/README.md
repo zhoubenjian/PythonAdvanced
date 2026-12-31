@@ -1,8 +1,7 @@
 # RAG 专题 · C# 手册问答与 Java 接入
 
-面向有 Java 后端经验的工程师。沿用 Week 01–03 的模型评估经验，
-把现有 .NET/C# 手册 RAG 做成可评估、可通过 Java 调用、可离线演示的应用。
-2027 年 3 月用可复现的实验和演示复盘求职进展。
+用 .NET/C# 手册验证文档切块、双路检索、证据引用和拒答规则。
+沿用 Week 01–03 的评估方法，逐步扩展到 Java 接入和离线部署。
 
 ## 从哪里开始
 
@@ -23,9 +22,9 @@
 - [Java + AI · 12 个 GitHub 项目与实战练习](github-projects.md)
 - [当前 RAG 开发指南](development-guide.md)
 - [Week 03 实验复盘](../week03/README.md)
-- [Java + AI 求职手册](../docs/ai-career-interview-guide.md)
-- [PDF 页码面试题](interview-questions.md)
-- [Java 手册项目的求职材料与专项问答](career-interview.md)
+- [Java + AI 工程实践指南](../docs/ai-engineering-guide.md)
+- [PDF 页码与引用](faq.md)
+- [Java 手册检索实验与设计取舍](java-manual-rag.md)
 
 ## 12 个专题
 
@@ -33,29 +32,29 @@
 各专题可独立于主线按需推进，命令均从仓库根目录运行。
 
 - [专题 01 · 索引落盘，命令行检索](step01/README.md)
-  [笔记](step01/knowledge-notes.md) · [问答](step01/interview-questions.md)
+  [笔记](step01/knowledge-notes.md) · [问答](step01/faq.md)
 - [专题 02 · 双路检索、RRF 和检索评估](step02/README.md)
-  [笔记](step02/knowledge-notes.md) · [问答](step02/interview-questions.md)
+  [笔记](step02/knowledge-notes.md) · [问答](step02/faq.md)
 - [专题 03 · 本地问答、引用和拒答](step03/README.md)
-  [笔记](step03/knowledge-notes.md) · [问答](step03/interview-questions.md)
+  [笔记](step03/knowledge-notes.md) · [问答](step03/faq.md)
 - [专题 04 · Python 问答 HTTP 接口](step04/README.md)
-  [笔记](step04/knowledge-notes.md) · [问答](step04/interview-questions.md)
+  [笔记](step04/knowledge-notes.md) · [问答](step04/faq.md)
 - [专题 05 · Spring Boot 调用 Python](step05/README.md)
-  [笔记](step05/knowledge-notes.md) · [问答](step05/interview-questions.md)
+  [笔记](step05/knowledge-notes.md) · [问答](step05/faq.md)
 - [专题 06 · 超时、并发控制和排障](step06/README.md)
-  [笔记](step06/knowledge-notes.md) · [问答](step06/interview-questions.md)
+  [笔记](step06/knowledge-notes.md) · [问答](step06/faq.md)
 - [专题 07 · 索引版本、切换和回滚](step07/README.md)
-  [笔记](step07/knowledge-notes.md) · [问答](step07/interview-questions.md)
+  [笔记](step07/knowledge-notes.md) · [问答](step07/faq.md)
 - [专题 08 · 多文档、授权和引用隔离](step08/README.md)
-  [笔记](step08/knowledge-notes.md) · [问答](step08/interview-questions.md)
+  [笔记](step08/knowledge-notes.md) · [问答](step08/faq.md)
 - [专题 09 · 稀疏与稠密检索对照](step09/README.md)
-  [笔记](step09/knowledge-notes.md) · [问答](step09/interview-questions.md)
+  [笔记](step09/knowledge-notes.md) · [问答](step09/faq.md)
 - [专题 10 · 端到端回归评估](step10/README.md)
-  [笔记](step10/knowledge-notes.md) · [问答](step10/interview-questions.md)
+  [笔记](step10/knowledge-notes.md) · [问答](step10/faq.md)
 - [专题 11 · 无外网部署与故障演示](step11/README.md)
-  [笔记](step11/knowledge-notes.md) · [问答](step11/interview-questions.md)
-- [专题 12 · 项目讲解、简历和模拟面试](step12/README.md)
-  [笔记](step12/knowledge-notes.md) · [问答](step12/interview-questions.md)
+  [笔记](step11/knowledge-notes.md) · [问答](step11/faq.md)
+- [专题 12 · 系统验收与故障复盘](step12/README.md)
+  [笔记](step12/knowledge-notes.md) · [问答](step12/faq.md)
 
 ## 代码目录与运行命令
 
@@ -67,7 +66,7 @@
 | `indexing/` | [解析手册、切块和构建索引](indexing/build_index.py) |
 | `retrieval/` | [TF-IDF、关键词和 RRF](retrieval/retrieval.py) |
 | `evaluation/` | 题集、批量评测和单题分析，详见[专题 02](step02/README.md) |
-| `tests/` | 测试目录，个人复习脚本仅在本地保留 |
+| `tests/` | 手册问答回归测试 |
 | `generation/` | [本地问答、引用校验与拒答](generation/ask.py) |
 | `api/` | 为专题 04 的服务接口预留 |
 
@@ -128,7 +127,7 @@ hits = search_tfidf("LINQ", index, top_k=5)
 2. 先用可手算的小样例，再用真实 PDF 或双进程复跑。
    报错时记下命令、输入、实际输出和预期输出，一次只改一个因素。
 3. 按 [周复盘模板](../docs/weekly-review-template.md) 填入自己的结果。
-   参考答案用来对照。面试时用本周实际取得的证据作答。
+   对照技术说明，核实本周的实验结果和适用条件。
 
 练习代码集中在 `rag_demo/` 和计划中的 `rag_demo/java_ai_gateway/`。
-各专题目录是任务和复习入口，便于累计笔记。
+各专题目录汇总开发任务、技术笔记和常见问题。

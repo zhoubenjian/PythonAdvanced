@@ -1,18 +1,23 @@
 # 六次练习 · 从写 Skill 到 Java 联调
 
-[运行入口](README.md) · [知识点](knowledge-notes.md) · [面试问答](interview-questions.md)
+[运行入口](README.md) · [知识点](knowledge-notes.md) · [常见问题](faq.md)
 
 前两次可以完全离线。每次先写一个预期失败的用例，再改实现，最后跑全量测试。
-下列任务留给你独立实现。已有代码是可对照的基线。
+已运行的用例用作回归基线，待实现的功能在对应小节说明。
 
 ## 01　改进技能触发条件（约 30 分钟）
 
-运行 `python -m agent_demo "我的包裹到哪了？"`，观察当前 `no_skill`。
-目标是命中 `order-status`，提示补充编号，并且不查订单。
+运行 `python -m agent_demo "我的包裹到哪了？"`，对照修改前后的结果。
+两次都返回 `clarify`，但用户收到的提示不同。
 
-1. 在 [test_agent.py](tests/test_agent.py) 加入下方测试，先观察失败位置。
-2. 读 [订单技能](skills/order-status/SKILL.md) 的三部分。
-   调整描述、匹配词及必要的澄清说明。注意 `match_skills` 实际读取哪些字段。
+| 订单关键词 | 命中的技能 | 停止原因 | 工具调用次数 |
+| --- | --- | --- | ---: |
+| 加入「包裹」前 | 无 | `no_skill` | 0 |
+| 加入「包裹」后 | `order-status` | `order_id` | 0 |
+
+1. 在 [test_agent.py](tests/test_agent.py) 加入下方测试，锁定当前行为。
+2. 对照[订单技能](skills/order-status/SKILL.md)和[匹配逻辑](catalog.py)，
+   解释为什么只改正文不会改变离线版的技能选择。
 3. 添加反例「Python 如何打包项目？」。预期不命中订单技能。
    再用「查包裹和 C# 装箱」验证多意图歧义，预期不调用工具。
 4. 将正例加入 [cases.jsonl](cases.jsonl)，使用新的 id。
@@ -28,22 +33,27 @@ def test_parcel_needs_order_id():
 ```
 
 只断言 `clarify` 无法发现问题。未找到技能和已识别意图但缺参数都可能要求澄清。
+再试一句「我买的东西什么时候能送到？」，结合[路由扩展方案](faq.md)
+第 12 节分析关键词匹配的局限。
 
 ## 02　独立新增一个 Skill（约 60 分钟）
 
 设计 `service-hours`，回答「人工客服几点上班？」。
 使用合成规则，工作日 09:00 至 18:00，时区为北京时间，节假日信息未知。
 
-- [ ] 新建 `skills/service-hours/SKILL.md`，填写 name、description、
+- [x] 新建 `skills/service-hours/SKILL.md`，填写 name、description、
   metadata.keywords、调用步骤和缺数据时的处理方式。
-- [ ] 单独加入文件后执行 `--list`，确认能发现技能。
-  此时直接提问应返回 `unbound_skill`。说明为什么不能自动授予工具权限。
-- [ ] 在 [tools.py](tools.py) 实现只读的 `get_hours(*, question: str)`。
+- [x] 单独加入文件后执行 `--list`，确认能发现技能。
+  绑定前，「人工客服几点上班？」匹配 `service-hours`，返回 `unbound_skill`，
+  `trace` 为空。绑定过程见[常见问题](faq.md)第 9 节。
+- [x] 在 [tools.py](tools.py) 实现只读的 `get_hours(*, question: str)`。
   返回结构参考 `result()`，节假日未知时返回 `insufficient_evidence`。
-- [ ] 在 [agent.py](agent.py) 绑定技能与工具，并增加分发分支。
+- [x] 在 [agent.py](agent.py) 绑定技能与工具，并增加分发分支。
   选择时只传原问题，模型不能替换问题。新增技能无需改规则决策器。
-- [ ] 对正常查询、节假日未知、工具抛出 `TimeoutError` 分别编写测试。
-  对「查订单和客服时间」优先澄清，两个工具都不能执行。
+  正常查询的 `trace` 应只有一次 `get_hours`。修改请求在调用前拒绝，
+  返回 `read_only`，`trace` 为空。
+- [x] 对正常查询、节假日未知、工具抛出 `TimeoutError` 分别编写测试。
+- [ ] 为「查订单和客服时间」补自动化测试，验证系统优先澄清且两个工具都不执行。
 
 进阶时将三个分支重构为工具注册表。对照 Java 的策略接口与 Map 注入，
 写出新增第四个工具时仍需改动的位置。避免通过字符串动态执行任意函数。
@@ -91,7 +101,7 @@ def test_parcel_needs_order_id():
 拔掉下游后，应能区分资料不足、服务不可用和参数错误。
 没有 SDK 时先画时序图和准备固定响应，实际联调结果留空。
 
-## 06　作品集验收（约 60 分钟）
+## 06　系统验收（约 60 分钟）
 
 冻结一组没有用于调关键词的题目，包含正常、歧义、缺参和手册外问题。
 每种决策器独立统计。至少保留一条失败案例和修正前后的轨迹。

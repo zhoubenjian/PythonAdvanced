@@ -1,6 +1,6 @@
 # Week 14 · Spring Boot 智能派单与服务可靠性 · 知识点总结
 
-[本周任务](README.md) · [面试问答](interview-questions.md)
+[本周任务](README.md) · [常见问题](faq.md)
 
 ## 职责划分
 

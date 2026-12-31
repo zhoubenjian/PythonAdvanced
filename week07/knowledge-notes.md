@@ -1,6 +1,6 @@
 # Week 07 · 无监督异常检测与告警预算 · 知识点总结
 
-[本周任务](README.md) · [面试问答](interview-questions.md)
+[本周任务](README.md) · [常见问题](faq.md)
 
 ## 孤立森林
 

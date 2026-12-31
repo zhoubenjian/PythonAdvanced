@@ -1,6 +1,6 @@
 # Week 15 · 数据漂移、版本回滚与项目复盘 · 知识点总结
 
-[本周任务](README.md) · [面试问答](interview-questions.md)
+[本周任务](README.md) · [常见问题](faq.md)
 
 ## 漂移信号
 

@@ -1,6 +1,6 @@
 # Week 13 · FastAPI 模型服务与推理一致性 · 知识点总结
 
-[本周任务](README.md) · [面试问答](interview-questions.md)
+[本周任务](README.md) · [常见问题](faq.md)
 
 ## 训练与服务一致性
 

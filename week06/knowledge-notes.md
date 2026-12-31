@@ -1,6 +1,6 @@
 # Week 06 · 概率校准与告警阈值 · 知识点总结
 
-[本周任务](README.md) · [面试问答](interview-questions.md)
+[本周任务](README.md) · [常见问题](faq.md)
 
 ## 概率含义
 

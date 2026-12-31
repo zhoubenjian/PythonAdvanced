@@ -48,3 +48,26 @@ def ask_manual(*, question: str) -> dict:
     from rag_demo.generation.ask import ask
 
     return ask(question, _load_index())
+
+
+def get_hours(*, question: str) -> dict:
+    """查询人工客服营业时间。"""
+
+    # 样例仅提供工作日时段。这里按词匹配，无法推断任意日期的调休安排。
+    unknown_days = (
+        "节假日", "假期", "周末", "端午", "中秋",
+        "周六", "周日", "春节", "国庆",
+    )
+
+    # 先处理明确提到的特殊时段，避免把工作日时间当成节假日安排。
+    if any(word in question for word in unknown_days):
+        return result(
+            "insufficient_evidence",
+            "资料不足，暂时无法确认该时段的营业时间。",
+        )
+
+    # 统一返回工作日营业时间，明确适用范围及时区。
+    return result(
+        "answered",
+        "人工客服工作日营业时间为北京时间 09:00～18:00。",
+    )

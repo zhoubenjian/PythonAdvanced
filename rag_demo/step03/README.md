@@ -1,7 +1,7 @@
 # 专题 03 本地问答、引用和拒答
 
 [总路线](../README.md) · [知识点](knowledge-notes.md)
-· [面试题与参考答案](interview-questions.md)
+· [常见问题](faq.md)
 · [问答流程与实测记录](ask-flow.md)
 
 ## 专题目标

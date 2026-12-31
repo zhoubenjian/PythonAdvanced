@@ -44,6 +44,15 @@ def run(
         ctx = Context(question, skill, "lookup_order", "order_id", order_id, None)
     elif skill_name == "csharp-manual":
         ctx = Context(question, skill, "ask_manual", "question", question, None)
+    elif skill_name == "service-hours":
+        # 命中技能只代表找到了候选。只读限制在决策和工具执行之前检查。
+        if any(word in question for word in ("修改", "更改", "调整")):
+            return stop(
+                result("unsupported", "仅支持查询人工客服营业时间。"),
+                "read_only",
+            )
+        # 保留原问题中的时段信息，后续用它核对决策器提交的参数。
+        ctx = Context(question, skill, "get_hours", "question", question, None)
     else:
         return stop(result("unsupported", "该技能尚未绑定工具。"), "unbound_skill")
 
@@ -74,6 +83,9 @@ def run(
                 observation = tools.lookup_order(order_id=ctx.value, user_id=user_id)
             elif ctx.tool == "ask_manual":
                 observation = tools.ask_manual(question=ctx.value)
+            elif ctx.tool == "get_hours":
+                # 资料不足也是有效的查询结果，继续走统一的状态记录和结束流程。
+                observation = tools.get_hours(question=ctx.value)
             else:
                 return stop(result("blocked", "工具没有注册。"), "unregistered_tool")
         except (OSError, ImportError):

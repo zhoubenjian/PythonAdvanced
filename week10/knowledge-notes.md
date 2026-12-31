@@ -1,6 +1,6 @@
 # Week 10 · 中文工单分类与数据泄漏 · 知识点总结
 
-[本周任务](README.md) · [面试问答](interview-questions.md)
+[本周任务](README.md) · [常见问题](faq.md)
 
 ## 字符特征
 

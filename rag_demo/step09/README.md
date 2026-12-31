@@ -1,7 +1,7 @@
 # 专题 09 稀疏与稠密检索对照
 
 [总路线](../README.md) · [知识点](knowledge-notes.md)
-· [面试题与参考答案](interview-questions.md)
+· [常见问题](faq.md)
 
 ## 专题目标
 

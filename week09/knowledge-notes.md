@@ -1,6 +1,6 @@
 # Week 09 · 卷积网络与泛化实验 · 知识点总结
 
-[本周任务](README.md) · [面试问答](interview-questions.md)
+[本周任务](README.md) · [常见问题](faq.md)
 
 ## 局部感受野
 

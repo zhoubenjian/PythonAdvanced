@@ -1,7 +1,7 @@
 # Week 07 · 无监督异常检测与告警预算
 
 [总路线](../docs/java-ai-weekly-roadmap.md) · [知识点](knowledge-notes.md)
-· [面试问答](interview-questions.md)
+· [常见问题](faq.md)
 
 ## 本周交付
 

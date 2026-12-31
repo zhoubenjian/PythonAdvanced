@@ -59,6 +59,55 @@ def test_invalid_proposal_cannot_call_tool(proposal):
     assert reply["trace"] == []
 
 
+@pytest.mark.parametrize(
+    ("question", "expected_status", "expected_calls"),
+    [
+        ("人工客服几点上班？", "answered", 1),
+        ("工作日客服营业时间？", "answered", 1),
+        ("节假日客服几点上班？", "insufficient_evidence", 1),
+        ("周末客服几点上班？", "insufficient_evidence", 1),
+        ("春节客服几点上班？", "insufficient_evidence", 1),
+        ("帮我修改客服营业时间", "unsupported", 0),
+    ],
+)
+def test_service_hours(
+    question: str,
+    expected_status: str,
+    expected_calls: int,
+) -> None:
+    """节假日需查询后判断资料不足，修改请求应在查询前被拦截。"""
+    # wraps 保留真实返回值，同时记录工具是否收到原始问题。
+    with patch.object(tools, "get_hours", wraps=tools.get_hours) as get_hours:
+        reply = run(question, user_id="U1")
+
+    assert reply["skill"] == "service-hours"
+    assert reply["status"] == expected_status
+
+    # trace 由应用自行维护，单独检查实际调用次数能发现漏记或重复记录。
+    assert get_hours.call_count == expected_calls
+    assert len(reply["trace"]) == expected_calls
+
+    if expected_calls == 1:
+        get_hours.assert_called_once_with(question=question)
+        assert reply["trace"][0]["tool"] == "get_hours"
+        assert reply["trace"][0]["status"] == expected_status
+        assert reply["stop_reason"] == "finished"
+    else:
+        # 修改请求应在调用工具前被只读规则拦截。
+        assert reply["stop_reason"] == "read_only"
+
+
+def test_service_hours_timeout() -> None:
+    """工具超时属于执行故障，需与节假日资料不足区分。"""
+    question = "人工客服几点上班？"
+    with patch.object(tools, "get_hours", side_effect=TimeoutError) as get_hours:
+        reply = run(question, user_id="U1")
+
+    get_hours.assert_called_once_with(question=question)
+    assert reply["status"] == reply["stop_reason"] == "tool_error"
+    assert reply["trace"] == [{"step": 1, "tool": "get_hours", "status": "tool_error"}]
+
+
 def test_loop_guards():
     repeat = run(ORDER, user_id="U1", planner=lambda ctx: CALL)
     assert repeat["stop_reason"] == "duplicate_call"

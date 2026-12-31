@@ -1,6 +1,6 @@
 # Week 08 · PyTorch 训练循环与手写数字识别 · 知识点总结
 
-[本周任务](README.md) · [面试问答](interview-questions.md)
+[本周任务](README.md) · [常见问题](faq.md)
 
 ## 从二分类到多分类
 

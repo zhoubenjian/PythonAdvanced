@@ -1,6 +1,6 @@
 # Week 11 · 自注意力与 Transformer 编码器 · 知识点总结
 
-[本周任务](README.md) · [面试问答](interview-questions.md)
+[本周任务](README.md) · [常见问题](faq.md)
 
 ## Q、K、V
 

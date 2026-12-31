@@ -1,7 +1,7 @@
 # 专题 08 多文档、授权与引用隔离
 
 [总路线](../README.md) · [知识点](knowledge-notes.md)
-· [面试题与参考答案](interview-questions.md)
+· [常见问题](faq.md)
 
 ## 专题目标
 

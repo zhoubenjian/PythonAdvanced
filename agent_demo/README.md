@@ -1,11 +1,12 @@
-# Agent 与 Skills 实战 · Java 后端转型练习
+# Agent 与 Skills 实战 · 只读工具与手册问答
 
 [返回项目](../README.md) · [动手任务](exercises.md)
-· [知识点](knowledge-notes.md) · [面试问答](interview-questions.md)
+· [知识点](knowledge-notes.md) · [常见问题](faq.md)
 
-用一个只读助手练习两种请求。订单查询沿用 [Week 12](../week12/README.md)
+只读助手支持订单查询、客服时间查询和手册问答。
+订单查询沿用 [Week 12](../week12/README.md)
 的合成样本，手册问答调用已有的 [RAG](../rag_demo/generation/ask.py)。
-练习目标是能解释每次选了哪个技能、谁允许工具执行、失败时如何退出。
+通过技能名称、执行记录和停止原因检查工具调用是否符合预期。
 
 ## 先跑三条命令
 
@@ -24,8 +25,22 @@ CLI 固定以模拟用户 U1 运行。第一笔订单属于 U1，状态为运输
 `trace` 应为空。比较两次请求，在 [agent.py](agent.py) 找到分支。
 
 **第一练**　运行 `python -m agent_demo "我的包裹到哪了？"`。
-当前会得到 `no_skill`。按[动手任务](exercises.md)让系统识别为订单咨询，
-询问订单号，同时保持工具调用次数为零。
+订单技能已加入「包裹」。现在会命中 `order-status`，停止原因为 `order_id`，
+系统会请用户补充订单号，工具调用次数为零。按[动手任务](exercises.md)补回归测试。
+见[路由排查示例](faq.md)第 3、4 节，对比改动前后的差别。
+
+## 客服营业时间
+
+```bash
+python -m agent_demo "人工客服几点上班？"
+python -m agent_demo "节假日客服几点上班？"
+python -m agent_demo "帮我修改客服营业时间"
+```
+
+常规查询和节假日查询都会调用一次 `get_hours`。前者返回北京时间工作日
+09:00～18:00，后者返回 `insufficient_evidence`。
+示例中的修改请求在调用前被拦截，停止原因为 `read_only`。
+当前按关键词识别时段和写操作，无法覆盖所有节日、调休安排和自然语言表达。
 
 ## 看懂一次运行
 
@@ -48,14 +63,15 @@ finish 时返回工具原文与引用，异常时返回停止原因
 | [catalog.py](catalog.py) | 发现 SKILL.md、读取元数据、匹配候选 |
 | [订单技能](skills/order-status/SKILL.md) | 问题含订单号时如何处理歧义 |
 | [手册技能](skills/csharp-manual/SKILL.md) | 保留原文、引用以及拒答 |
+| [客服技能](skills/service-hours/SKILL.md) | 调用只读工具查询工作日营业时间 |
 | [planner.py](planner.py) | 规则与本机模型共用一个决策接口 |
 | [agent.py](agent.py) | 动作校验、观察结果、重复保护、步数上限 |
-| [tools.py](tools.py) | 订单归属检查与原项目问答适配 |
+| [tools.py](tools.py) | 订单归属检查、客服时段查询与手册问答适配 |
 | [test_agent.py](tests/test_agent.py) | 用 pytest 和 Mock 验证异常分支 |
 | [cases.jsonl](cases.jsonl) | 记录预期技能、业务状态和调用顺序 |
 
 `skills/` 下是项目内的教学样例，未安装为全局 Codex 技能。
-两份文件均使用 YAML 头与 Markdown 正文。
+每份技能文件均使用 YAML 头与 Markdown 正文。
 本项目用自定义的 `metadata.keywords` 做关键词匹配。
 默认规则版只读元数据，运行逻辑由 Python 实现。
 可选模型版只接收已选中技能的正文。修改正文不会自动改变 Python 规则。
@@ -104,8 +120,8 @@ python -m agent_demo.evaluate --model MODEL_NAME
 ## 学习顺序
 
 1. 练技能选择和歧义处理，完成一个可复现的失败案例。
-2. 亲手增加第三个 Skill 和工具，写正常、拒答、故障三类测试。
+2. 运行客服时间查询，核对正常、拒答、故障三类测试。
 3. 比较规则、模拟决策与真实模型，记录参数错误和多余调用。
 4. 加入多轮澄清、会话隔离、MCP 对照实验，再用 Spring Boot 联调。
-5. 用[面试问答](interview-questions.md)复述一条链路和一条错误路径。
+5. 对照[常见问题](faq.md)复现一条正常链路和一条错误路径。
    在[周复盘](../docs/weekly-review-template.md)中分别记录已实现与计划内容。

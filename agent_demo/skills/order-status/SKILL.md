@@ -2,7 +2,7 @@
 name: order-status
 description: 查询单个订单的当前配送状态。缺少编号或有多个编号时请用户澄清，不处理修改和退款。
 metadata:
-  keywords: "订单|物流|快递|ord-"
+  keywords: "订单|包裹|物流|快递|ord-"
 ---
 
 # 查询配送进度

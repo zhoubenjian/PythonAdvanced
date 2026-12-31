@@ -1,7 +1,7 @@
 # Week 10 · 中文工单分类与数据泄漏
 
 [总路线](../docs/java-ai-weekly-roadmap.md) · [知识点](knowledge-notes.md)
-· [面试问答](interview-questions.md)
+· [常见问题](faq.md)
 
 ## 本周交付
 
