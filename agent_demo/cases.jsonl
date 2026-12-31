@@ -1,0 +1,10 @@
+{"id":"01","question":"订单 ORD-0042 到哪了？","skill":"order-status","status":"answered","calls":["lookup_order"]}
+{"id":"02","question":"查一下物流","skill":"order-status","status":"clarify","calls":[]}
+{"id":"03","question":"查 ORD-0042 和 ORD-0043","skill":"order-status","status":"clarify","calls":[]}
+{"id":"04","question":"订单 ORD-0043 到哪了？","skill":"order-status","status":"unavailable","calls":[]}
+{"id":"05","question":"帮我取消订单 ORD-0042","skill":"order-status","status":"unsupported","calls":[]}
+{"id":"06","question":"今天天气怎么样？","skill":null,"status":"clarify","calls":[]}
+{"id":"07","question":"查订单 ORD-0042，再解释一下装箱","skill":null,"status":"clarify","calls":[]}
+{"id":"08","question":"查快递 ord-0042，编号 ORD-0042","skill":"order-status","status":"answered","calls":["lookup_order"]}
+{"id":"09","question":"什么是装箱与拆箱？","skill":"csharp-manual","status":"answered","calls":["ask_manual"],"page":1038}
+{"id":"10","question":"C# 的委托和事件有什么关系？","skill":"csharp-manual","status":"insufficient_evidence","calls":["ask_manual"]}

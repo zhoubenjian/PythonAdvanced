@@ -11,6 +11,7 @@
 - [Week 04–15 · 工程实践路线与离线环境](docs/java-ai-weekly-roadmap.md)
 - [周复盘模板](docs/weekly-review-template.md) · [求职手册](docs/ai-career-interview-guide.md)
 - [独立专题 · RAG Demo](rag_demo/README.md)
+- [独立专题 · Agent 与 Skills 实战](agent_demo/README.md)
 - [Java + AI · 12 个 GitHub 项目与实战练习](rag_demo/github-projects.md)
 
 ## 你的起点与定位
