@@ -17,8 +17,10 @@
 [专题 02](step02/README.md) 已完成双路检索、RRF 融合和术语归一化。
 [检索复盘](step02/retrieval-review.md) 记录了三轮对照结果。
 [专题 03](step03/README.md) 已跑通固定问题的本地抽取、引用回填和拒答。
-可跟着[问答流程与实测记录](step03/ask-flow.md)复现，再练习替换回答器。
+已支持传入自定义回答器。可跟着[问答流程与实测记录](step03/ask-flow.md)复现，
+再用含指令文字的片段测试引用规则。
 
+- [Java + AI · 12 个 GitHub 项目与实战练习](github-projects.md)
 - [当前 RAG 开发指南](development-guide.md)
 - [Week 03 实验复盘](../week03/README.md)
 - [Java + AI 求职手册](../docs/ai-career-interview-guide.md)
